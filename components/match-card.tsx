@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/utils";
 import { MatchData } from "@/types/matches/responses";
 
 export function MatchCard({ match, index = 0 }: { match: MatchData; index?: number }) {
-  const closed = match.status !== "upcoming";
+  const closed = match.status !== "LIVE";
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04, duration: 0.2 }}>
       <Card className="p-4">

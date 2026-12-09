@@ -111,7 +111,7 @@ function VerifyInner() {
         router.replace("/user/matches");
       } else if (role === "admin") {
         // Temporary: admin dashboard will be implemented later
-        router.replace("/user/matches");
+        router.replace("/admin");
       } else {
         toast.error("Invalid user role.");
         router.replace("/login");

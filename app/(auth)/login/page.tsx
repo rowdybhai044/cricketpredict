@@ -64,7 +64,7 @@ export default function Login() {
       router.replace("/user/matches");
     } else if (role === "admin") {
       // Temporary: Admin dashboard will be implemented later
-      router.replace("/user/matches");
+      router.replace("/admin");
     } else {
       toast.error("Invalid user role.");
       router.replace("/login");

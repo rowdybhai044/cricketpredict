@@ -16,7 +16,7 @@ import { MATCHES } from "@/constants";
 export default function Matches() {
   const dispatch = useAppDispatch()
 
-  const [tab, setTab] = useState<"live" | "upcoming">("upcoming");
+  const [tab, setTab] = useState<"LIVE" | "BET_CLOSED">("LIVE");
 
   const [error, setError] = useState('');
   const [matches, setMatches] = useState<GetAllMatchesResponse['matches']>()
@@ -84,8 +84,8 @@ export default function Matches() {
           value={tab}
           onChange={setTab}
           tabs={[
-            { value: "live", label: "Live" },
-            { value: "upcoming", label: "Upcoming" }
+            { value: "LIVE", label: "Live" },
+            { value: "BET_CLOSED", label: "Bet Closed" }
           ]}
         />
 
@@ -120,7 +120,7 @@ export default function Matches() {
           <EmptyState
             icon={<CircleDot className="h-7 w-7" />}
             title={
-              tab === "live"
+              tab === "LIVE"
                 ? "No live matches right now"
                 : "No upcoming matches"
             }
