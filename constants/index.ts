@@ -20,5 +20,8 @@ export const RESENDOTP = "/api/auth/resend-otp/";
 export const FORGOT_PASSWORD_SEND_OTP = "/api/auth/forgot-password/send-otp/";
 export const FORGOT_PASSWORD_RESET = "/api/auth/forgot-password/reset/";
 export const MATCHES = "/api/matches/";
+
+export const MY_BETS = "/api/matches/my-bets/";
+export const PLACE_BET = "/api/matches/place-bet/";
 export const PAYMENTS = "/api/payments/";
 export const WALLET = "/api/wallet/";

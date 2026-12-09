@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/empty-state";
 
 type F = "all" | "pending" | "won" | "lost";
 
-export default function Bets() {
+export default function MyBets() {
   const bets = useStore((s) => s.bets);
   const matches = useStore((s) => s.matches);
   const loading = useFakeLoading(500);
