@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Modal } from "@/components/ui/modal";
+import { clearAuth } from "@/lib/auth";
 
 type BIPEvent = Event & { prompt: () => Promise<void> };
 
@@ -42,9 +43,8 @@ export default function Profile() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.clear()
-    // router.push('/login');
-    router.push("/login")
+    clearAuth();
+    router.replace("/login");
   }
 
   return (
