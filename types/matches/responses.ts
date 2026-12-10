@@ -22,3 +22,27 @@ export interface GetAllMatchesResponse {
     success: boolean;
     matches: MatchData[];
 }
+
+export interface BetData {
+    id: number;
+    match: MatchData;
+    chosen_option: string;
+    stake: string;
+    odds: string;
+    potential_payout: string;
+    status: string;
+    created_at: string;
+    settled_at: string;
+}
+
+export interface MyBetsResponse {
+    success: boolean;
+    bets: BetData[];
+}
+
+export interface PlaceBetResponse {
+    success: boolean;
+    message: string;
+    bet: BetData;
+    new_balance: string;
+}

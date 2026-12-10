@@ -1,10 +1,10 @@
 "use client";
-import { PlaceBetPayload } from "../../../types/bets/payloads";
-import { PlaceBetResponse } from "../../../types/bets/responses";
+import { PlaceBetPayload } from "../../../types/matches/payloads";
+import { PlaceBetResponse } from "../../../types/matches/responses";
 import sliceCreator from "..";
 import { PLACE_BET } from "@/constants";
 
-const placeBetSlice = sliceCreator<undefined, PlaceBetResponse>(
+const placeBetSlice = sliceCreator<PlaceBetPayload, PlaceBetResponse>(
   "placeBetAction",
   PLACE_BET,
   "get"
