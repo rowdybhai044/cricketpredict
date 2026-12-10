@@ -49,3 +49,16 @@ export interface ForgotPasswordResetResponse {
   success: boolean;
   message: string;
 }
+
+export interface ProfileResponse {
+  success: boolean;
+  user: {
+    id: number;
+    mobile: string;
+    name: string;
+    date_of_birth: string | null;
+    role: string;
+    wallet_balance: string;
+    date_joined: string;
+  };
+}

@@ -46,3 +46,8 @@ export interface PlaceBetResponse {
     bet: BetData;
     new_balance: string;
 }
+
+export interface GetAllTransactionsResponse {
+    success: boolean;
+    transactions: BetData[];
+}
