@@ -47,7 +47,42 @@ export interface PlaceBetResponse {
     new_balance: string;
 }
 
-export interface GetAllTransactionsResponse {
-    success: boolean;
-    transactions: BetData[];
+export interface Transaction {
+    id: string;
+    type:
+    | "deposit"
+    | "withdrawal"
+    | "bet_placed"
+    | "bet_won"
+    | "bet_lost"
+    | "bet_refund"
+    | "adjustment";
+    amount: string;
+    status: string;
+    balance_after: string;
+    reference: string;
+    description: string;
+    created_at: string;
+
+    method?: string;
+    upi_id?: string;
+    bank_name?: string;
+    account_number?: string;
+    ifsc_code?: string;
+    account_holder_name?: string;
+    admin_note?: string;
+    processed_at?: string;
+
+    bet: BetData;
+    match: MatchData;
+}
+
+export interface TransactionsResponse {
+    count: number;
+    next: number | null;
+    previous: number | null;
+    results: {
+        success: boolean;
+        transactions: Transaction[];
+    };
 }

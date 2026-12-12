@@ -11,7 +11,7 @@ import profileReducer from "../slices/auth-profile";
 import getAllMatchesReducer from "../slices/get-all-matches";
 import myBetsReducer from "../slices/user-my-bets";
 import placeBetReducer from "../slices/user-place-bet";
-import getAllTransactionsReducer from "../slices/get-all-transactions";
+import transactionsReducer from "../slices/user-transactions";
 
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
@@ -20,7 +20,7 @@ const rootReducer = combineReducers({
   profileReducer,
   getAllMatchesReducer,
   myBetsReducer, placeBetReducer,
-  getAllTransactionsReducer,
+  transactionsReducer,
 });
 
 export default rootReducer;

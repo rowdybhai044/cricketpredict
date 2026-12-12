@@ -9,7 +9,7 @@ import { profileAction, clearProfileAction } from "../slices/auth-profile";
 import { getAllMatchesAction, clearGetAllMatchesAction } from "../slices/get-all-matches"
 import { myBetsAction, clearMyBetsAction } from "../slices/user-my-bets";
 import { placeBetAction, clearPlaceBetAction } from "../slices/user-place-bet";
-import { getAllTransactionsAction, clearGetAllTransactionsAction } from "../slices/get-all-transactions";
+import { transactionsAction, clearTransactionsAction } from "../slices/user-transactions";
 
 export {
   loginPasswordAction, clearLoginPasswordAction,
@@ -23,5 +23,5 @@ export {
   getAllMatchesAction, clearGetAllMatchesAction,
   myBetsAction, clearMyBetsAction,
   placeBetAction, clearPlaceBetAction,
-  getAllTransactionsAction, clearGetAllTransactionsAction,
+  transactionsAction, clearTransactionsAction,
 }
