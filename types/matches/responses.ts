@@ -86,3 +86,43 @@ export interface TransactionsResponse {
         transactions: Transaction[];
     };
 }
+
+export interface MakeDepositResponse {
+    success: string;
+    message: string;
+    deposit: {
+        id: string;
+        amount: string;
+        utr: string;
+        screenshot: string | null;
+        status: string;
+        created_at: string;
+    }
+}
+
+export interface MakeWithdrawResponse {
+    success: string;
+    message: string;
+    withdrawal: {
+        id: string;
+        amount: string;
+        method: string;
+        upi_id: string;
+        bank_name: string;
+        account_number: string;
+        ifsc_code: string;
+        account_holder_name: string;
+        status: string;
+        created_at: string;
+    }
+}
+
+export interface GetQRResponse {
+    success: boolean;
+    qr: {
+        id: number;
+        title: string;
+        qr_image: string;
+        upi_id: string;
+    }
+}

@@ -27,3 +27,6 @@ export const PLACE_BET = "/api/matches/place-bet/";
 export const PAYMENTS = "/api/payments/";
 export const WALLET = "/api/wallet/";
 export const TRANSACTIONS = "/api/wallet/transactions/";
+export const DEPOSIT = "/api/payments/deposit/";
+export const WITHDRAW = "/api/payments/withdraw/";
+export const QR_IMAGE = "/api/payments/qr/";

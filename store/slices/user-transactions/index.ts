@@ -1,10 +1,10 @@
 "use client";
+import { TransactionsPayload } from "../../../types/matches/payloads";
 import { TransactionsResponse } from "../../../types/matches/responses";
 import sliceCreator from "..";
 import { TRANSACTIONS } from "@/constants";
-// import { TransactionsPayload } from "@/types/matches/payloads";
 
-const transactionsSlice = sliceCreator<undefined, TransactionsResponse>(
+const transactionsSlice = sliceCreator<TransactionsPayload, TransactionsResponse>(
   "transactionsAction",
   TRANSACTIONS,
   "get"
