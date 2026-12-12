@@ -1,18 +1,22 @@
 "use client";
-import Link from "next/link";
-import { ArrowDownToLine, ArrowUpFromLine, Receipt } from "lucide-react";
-import { useStore } from "@/lib/store";
-import { inr } from "@/lib/utils";
-import { PageHeader } from "@/components/page-header";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { TxnRow } from "@/components/txn-row";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/page-header";
+import { TxnRow } from "@/components/txn-row";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { inr } from "@/lib/utils";
+import {
+  clearProfileAction,
+  clearTransactionsAction,
+  profileAction,
+  transactionsAction
+} from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { useEffect, useState } from "react";
 import { ProfileResponse } from "@/types/auth/responses";
-import { clearProfileAction, clearTransactionsAction, profileAction, transactionsAction } from "@/store/actions";
 import { TransactionsResponse } from "@/types/matches/responses";
+import { ArrowDownToLine, ArrowUpFromLine, Receipt } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function Wallet() {
   const dispatch = useAppDispatch()
@@ -81,10 +85,9 @@ export default function Wallet() {
   }, [transactionsError, transactionsErrorInfo])
 
   useEffect(() => {
-    dispatch(transactionsAction())
+    dispatch(transactionsAction({}))
   }, [dispatch])
 
-  const txns = useStore((s) => s.txns);
   return (
     <>
       <PageHeader title="Wallet" back={false} showWallet={false} />
@@ -93,8 +96,8 @@ export default function Wallet() {
           <p className="text-sm text-muted">Available balance</p>
           <p className="mt-2 text-[40px] font-bold leading-[48px] tabular-nums text-accent">{inr(Number(user?.wallet_balance))}</p>
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <Link href="/wallet/deposit"><Button className="w-full"><ArrowDownToLine className="h-5 w-5" />Deposit</Button></Link>
-            <Link href="/wallet/withdraw"><Button variant="outline" className="w-full"><ArrowUpFromLine className="h-5 w-5" />Withdraw</Button></Link>
+            <Link href="/user/wallet/deposit"><Button className="w-full"><ArrowDownToLine className="h-5 w-5" />Deposit</Button></Link>
+            <Link href="/user/wallet/withdraw"><Button variant="outline" className="w-full"><ArrowUpFromLine className="h-5 w-5" />Withdraw</Button></Link>
           </div>
         </Card>
 
@@ -103,7 +106,7 @@ export default function Wallet() {
             <h2 className="text-[17px] font-semibold">Recent transactions</h2>
             {(transactions?.length ?? 0) > 5 && (
               <Link
-                href="/wallet/transactions"
+                href="/user/wallet/transactions"
                 className="text-sm font-medium text-primary"
               >
                 View all
