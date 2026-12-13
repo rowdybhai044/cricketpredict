@@ -8,7 +8,10 @@ import resendOTPReducer from "../slices/auth-resend-otp";
 import forgotPasswordSendOTPReducer from "../slices/auth-forgot-password-send-otp";
 import forgotPasswordResetReducer from "../slices/auth-forgot-password-reset";
 import profileReducer from "../slices/auth-profile";
-import getAllMatchesReducer from "../slices/get-all-matches";
+import getAllMatchesReducer from "../slices/matches-get";
+import getMatchByIDReducer from "../slices/match-by-id";
+import editMatchReducer from "../slices/match-edit";
+import deleteMatchReducer from "../slices/match-delete";
 import myBetsReducer from "../slices/user-my-bets";
 import placeBetReducer from "../slices/user-place-bet";
 import transactionsReducer from "../slices/user-transactions";
@@ -21,7 +24,7 @@ const rootReducer = combineReducers({
   verifyOTPReducer, resendOTPReducer,
   forgotPasswordSendOTPReducer, forgotPasswordResetReducer,
   profileReducer,
-  getAllMatchesReducer,
+  getAllMatchesReducer, getMatchByIDReducer, editMatchReducer, deleteMatchReducer,
   myBetsReducer, placeBetReducer,
   transactionsReducer, makeDepositReducer, makeWithdrawReducer,
   getQRReducer,

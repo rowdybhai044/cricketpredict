@@ -7,7 +7,6 @@ export interface MatchData {
     team_a_code: string;
     team_b: string;
     team_b_code: string;
-    mobile: number;
     option_a: string;
     option_b: string;
     odds_a: string;
@@ -20,7 +19,27 @@ export interface MatchData {
 
 export interface GetAllMatchesResponse {
     success: boolean;
-    matches: MatchData[];
+    message: string;
+    count: number;
+    next: string;
+    previous: string;
+    results: MatchData[];
+}
+
+export interface GetMatchByIDResponse {
+    success: boolean;
+    match: MatchData;
+}
+
+export interface EditMatchResponse {
+    success: boolean;
+    message: string;
+    match: MatchData;
+}
+
+export interface DeleteMatchResponse {
+    success: boolean;
+    message: string;
 }
 
 export interface BetData {

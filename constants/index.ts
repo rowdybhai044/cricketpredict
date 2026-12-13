@@ -21,6 +21,9 @@ export const FORGOT_PASSWORD_SEND_OTP = "/api/auth/forgot-password/send-otp/";
 export const FORGOT_PASSWORD_RESET = "/api/auth/forgot-password/reset/";
 export const PROFILE = "/api/auth/profile/";
 export const MATCHES = "/api/matches/";
+export const MATCH_BY_ID = "/api/matches/";
+export const EDIT_MATCH = "/api/matches/";
+export const DELETE_MATCH = "/api/matches/";
 
 export const MY_BETS = "/api/matches/my-bets/";
 export const PLACE_BET = "/api/matches/place-bet/";

@@ -6,7 +6,10 @@ import { resendOTPAction, clearResendOTPAction } from "../slices/auth-resend-otp
 import { forgotPasswordSendOTPAction, clearForgotPasswordSendOTPAction } from "../slices/auth-forgot-password-send-otp";
 import { forgotPasswordResetAction, clearForgotPasswordResetAction } from "../slices/auth-forgot-password-reset";
 import { profileAction, clearProfileAction } from "../slices/auth-profile";
-import { getAllMatchesAction, clearGetAllMatchesAction } from "../slices/get-all-matches"
+import { getAllMatchesAction, clearGetAllMatchesAction } from "../slices/matches-get"
+import { getMatchByIDAction, clearGetMatchByIDAction } from "../slices/match-by-id";
+import { editMatchAction, clearEditMatchAction } from "../slices/match-edit";
+import { deleteMatchAction, clearDeleteMatchAction } from "../slices/match-delete";
 import { myBetsAction, clearMyBetsAction } from "../slices/user-my-bets";
 import { placeBetAction, clearPlaceBetAction } from "../slices/user-place-bet";
 import { transactionsAction, clearTransactionsAction } from "../slices/user-transactions";
@@ -24,6 +27,9 @@ export {
   forgotPasswordResetAction, clearForgotPasswordResetAction,
   profileAction, clearProfileAction,
   getAllMatchesAction, clearGetAllMatchesAction,
+  getMatchByIDAction, clearGetMatchByIDAction,
+  editMatchAction, clearEditMatchAction,
+  deleteMatchAction, clearDeleteMatchAction,
   myBetsAction, clearMyBetsAction,
   placeBetAction, clearPlaceBetAction,
   transactionsAction, clearTransactionsAction,
