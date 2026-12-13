@@ -35,6 +35,16 @@ export default function Profile() {
   const [logout, setLogout] = useState(false);
   const [install, setInstall] = useState<BIPEvent | null>(null);
 
+  const [name, setName] = useState("");
+  const [mobile, setMobile] = useState("");
+
+  useEffect(() => {
+    const storedName = localStorage.getItem("name");
+    setName(storedName || "");
+    const storedMobile = localStorage.getItem("mobile");
+    setMobile(storedMobile || "");
+  }, []);
+
   useEffect(() => {
     setMounted(true);
     const h = (e: Event) => { e.preventDefault(); setInstall(e as BIPEvent); };
@@ -52,9 +62,9 @@ export default function Profile() {
       <PageHeader title="Profile" back={false} />
       <div className="space-y-5 px-4 pt-5">
         <Card className="flex items-center gap-4 p-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-xl font-bold text-primary">{ME.mobile[0]}</div>
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-xl font-bold text-primary">{name[0]}</div>
           <div>
-            <p className="font-semibold tabular-nums">{maskMobile(ME.mobile)}</p>
+            <p className="font-semibold tabular-nums">{maskMobile(mobile)}</p>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-primary"><ShieldCheck className="h-3.5 w-3.5" />Mobile verified</p>
           </div>
         </Card>
@@ -87,7 +97,7 @@ export default function Profile() {
           <Row icon={LogOut} label="Log out" onClick={() => setLogout(true)} />
         </Card>
 
-        <Link href="/admin" className="block text-center text-sm text-muted underline">Open admin panel (demo)</Link>
+        {/* <Link href="/admin" className="block text-center text-sm text-muted underline">Open admin panel (demo)</Link> */}
         <p className="pb-2 text-center text-xs text-muted">TossWin v1.0 · 18+ · Play responsibly</p>
       </div>
 

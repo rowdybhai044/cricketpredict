@@ -31,6 +31,12 @@ export interface GetMatchByIDResponse {
     match: MatchData;
 }
 
+export interface CreateMatchResponse {
+    success: boolean;
+    message: string;
+    match: MatchData;
+}
+
 export interface EditMatchResponse {
     success: boolean;
     message: string;

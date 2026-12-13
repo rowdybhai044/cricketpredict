@@ -8,6 +8,7 @@ import { forgotPasswordResetAction, clearForgotPasswordResetAction } from "../sl
 import { profileAction, clearProfileAction } from "../slices/auth-profile";
 import { getAllMatchesAction, clearGetAllMatchesAction } from "../slices/matches-get"
 import { getMatchByIDAction, clearGetMatchByIDAction } from "../slices/match-by-id";
+import { createMatchAction, clearCreateMatchAction } from "../slices/match-create";
 import { editMatchAction, clearEditMatchAction } from "../slices/match-edit";
 import { deleteMatchAction, clearDeleteMatchAction } from "../slices/match-delete";
 import { myBetsAction, clearMyBetsAction } from "../slices/user-my-bets";
@@ -28,6 +29,7 @@ export {
   profileAction, clearProfileAction,
   getAllMatchesAction, clearGetAllMatchesAction,
   getMatchByIDAction, clearGetMatchByIDAction,
+  createMatchAction, clearCreateMatchAction,
   editMatchAction, clearEditMatchAction,
   deleteMatchAction, clearDeleteMatchAction,
   myBetsAction, clearMyBetsAction,
