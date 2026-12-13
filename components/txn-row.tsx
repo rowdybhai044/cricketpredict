@@ -7,6 +7,7 @@ import { Transaction } from "@/types/matches/responses";
 const meta = {
   deposit: { icon: ArrowDownToLine, tint: "bg-primary/15 text-primary" },
   withdrawal: { icon: ArrowUpFromLine, tint: "bg-info/15 text-info" },
+  withdrawal_refund: { icon: Undo2, tint: "bg-primary/15 text-primary" },
   bet_placed: { icon: Timer, tint: "bg-info/15 text-info" },
   bet_won: { icon: Trophy, tint: "bg-accent/15 text-accent" },
   bet_lost: { icon: X, tint: "bg-danger/15 text-danger" },
@@ -21,6 +22,9 @@ function getTransactionTitle(t: Transaction) {
 
     case "withdrawal":
       return `Withdrawal to ${t.method?.toUpperCase() || "UPI"}`;
+
+    case "withdrawal_refund":
+      return "Withdrawal Refund";
 
     case "bet_placed":
       return `Bet placed · ${t.match?.title || "Match"}`;
@@ -47,8 +51,10 @@ export function TxnRow({ t }: { t: Transaction }) {
 
   const isCredit =
     t.type === "deposit" ||
+    t.type === "withdrawal_refund" ||
     t.type === "bet_won" ||
-    t.type === "bet_refund";
+    t.type === "bet_refund" ||
+    (t.type === "adjustment" && t.direction === "credit");
 
   const amount = Number(t.amount);
 

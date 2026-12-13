@@ -4,7 +4,7 @@ import { MakeDepositResponse } from "../../../types/matches/responses";
 import sliceCreator from "..";
 import { DEPOSIT } from "@/constants";
 
-const makeDepositSlice = sliceCreator<MakeDepositPayload, MakeDepositResponse>(
+const makeDepositSlice = sliceCreator<FormData, MakeDepositResponse>(
   "makeDepositAction",
   DEPOSIT,
   "post"

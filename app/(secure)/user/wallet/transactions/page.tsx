@@ -64,6 +64,10 @@ export default function Transactions() {
       return betTypes.includes(t.type);
     }
 
+    if (f === "withdrawal") {
+      return t.type === "withdrawal" || t.type === "withdrawal_refund";
+    }
+
     return t.type === f;
   });
 

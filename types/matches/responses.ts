@@ -52,6 +52,7 @@ export interface Transaction {
     type:
     | "deposit"
     | "withdrawal"
+    | "withdrawal_refund"
     | "bet_placed"
     | "bet_won"
     | "bet_lost"
@@ -72,6 +73,7 @@ export interface Transaction {
     account_holder_name?: string;
     admin_note?: string;
     processed_at?: string;
+    direction?: string;
 
     bet: BetData;
     match: MatchData;
