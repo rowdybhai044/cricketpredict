@@ -1,5 +1,5 @@
 export interface MatchData {
-    id: string;
+    id: number;
     title: string;
     league_name: string;
     game_type: string;

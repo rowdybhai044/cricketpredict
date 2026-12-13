@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useIsDesktop } from "@/hooks/use-fake-loading";
+import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useIsDesktop } from "@/hooks/use-fake-loading";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 type Props = {
   open: boolean;
@@ -39,8 +39,8 @@ export function Modal({ open, onClose, title, description, variant = "dialog", c
   const panelClass = centered
     ? "left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-sm rounded-2xl"
     : side
-    ? "right-0 top-0 h-full w-[460px] rounded-l-2xl"
-    : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-md rounded-t-3xl";
+      ? "right-0 top-0 h-full w-[460px] rounded-l-2xl"
+      : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-md rounded-t-3xl";
 
   const initial = centered ? { opacity: 0, x: "-50%", y: "-46%" } : side ? { x: "100%" } : { y: "100%" };
   const animate = centered ? { opacity: 1, x: "-50%", y: "-50%" } : side ? { x: 0 } : { y: 0 };

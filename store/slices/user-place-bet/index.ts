@@ -1,13 +1,13 @@
 "use client";
+import { PLACE_BET } from "@/constants";
+import sliceCreator from "..";
 import { PlaceBetPayload } from "../../../types/matches/payloads";
 import { PlaceBetResponse } from "../../../types/matches/responses";
-import sliceCreator from "..";
-import { PLACE_BET } from "@/constants";
 
 const placeBetSlice = sliceCreator<PlaceBetPayload, PlaceBetResponse>(
   "placeBetAction",
   PLACE_BET,
-  "get"
+  "post"
 );
 
 const {
@@ -15,5 +15,5 @@ const {
   asyncAction: placeBetAction,
   clearData: clearPlaceBetAction,
 } = placeBetSlice;
-export { placeBetAction, clearPlaceBetAction };
+export { clearPlaceBetAction, placeBetAction };
 export default placeBetReducer;

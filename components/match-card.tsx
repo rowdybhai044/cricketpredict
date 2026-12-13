@@ -1,13 +1,13 @@
 "use client";
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { Clock } from "lucide-react";
-import { Card } from "./ui/card";
-import { StatusBadge } from "./ui/badge";
-import { Button } from "./ui/button";
-import { TeamLogo } from "./team-logo";
 import { formatDateTime } from "@/lib/utils";
 import { MatchData } from "@/types/matches/responses";
+import { motion } from "framer-motion";
+import { Clock } from "lucide-react";
+import Link from "next/link";
+import { TeamLogo } from "./team-logo";
+import { StatusBadge } from "./ui/badge";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
 
 export function MatchCard({ match, index = 0 }: { match: MatchData; index?: number }) {
   const closed = match.status !== "LIVE";
@@ -47,7 +47,7 @@ export function MatchCard({ match, index = 0 }: { match: MatchData; index?: numb
         {closed ? (
           <Button className="mt-3 w-full" variant="secondary" disabled>Betting closed</Button>
         ) : (
-          <Link href={`/match/${match.id}`} className="mt-3 block">
+          <Link href={`/user/match/${match.id}`} className="mt-3 block">
             <Button className="w-full">Place bet</Button>
           </Link>
         )}

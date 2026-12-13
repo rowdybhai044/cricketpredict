@@ -1,25 +1,25 @@
 "use client";
-import { useEffect, useState } from "react";
 import { Bell, CircleDot } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import { WalletChip } from "@/components/wallet-chip";
-import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/empty-state";
 import { MatchCard } from "@/components/match-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/empty-state";
+import { Tabs } from "@/components/ui/tabs";
+import { WalletChip } from "@/components/wallet-chip";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { clearGetAllMatchesAction, getAllMatchesAction } from "@/store/actions";
-import { GetAllMatchesResponse } from "@/types/matches/responses";
 import { MATCHES } from "@/constants";
+import { clearGetAllMatchesAction, getAllMatchesAction } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { GetAllMatchesResponse } from "@/types/matches/responses";
 
 export default function Matches() {
   const dispatch = useAppDispatch()
 
-  const [tab, setTab] = useState<"LIVE" | "BET_CLOSED">("LIVE");
+  const [tab, setTab] = useState<"LIVE" | "UPCOMING">("LIVE");
 
   const [error, setError] = useState('');
-  const [matches, setMatches] = useState<GetAllMatchesResponse['matches']>()
+  const [matches, setMatches] = useState<GetAllMatchesResponse['results']>()
 
   const {
     loading: getAllMatchesLoading,
@@ -31,7 +31,7 @@ export default function Matches() {
   // handle success data
   useEffect(() => {
     if (getAllMatchesSuccessData) {
-      const matchData = getAllMatchesSuccessData.matches || [];
+      const matchData = getAllMatchesSuccessData.results || [];
       setMatches(matchData)
       dispatch(clearGetAllMatchesAction())
     }
@@ -85,7 +85,7 @@ export default function Matches() {
           onChange={setTab}
           tabs={[
             { value: "LIVE", label: "Live" },
-            { value: "BET_CLOSED", label: "Bet Closed" }
+            { value: "UPCOMING", label: "Upcoming" }
           ]}
         />
 

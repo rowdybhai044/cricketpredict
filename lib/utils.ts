@@ -29,6 +29,31 @@ export function formatDateTime(iso: string) {
   return `${date}, ${time}`;
 }
 
+export function formatTimeRemaining(target: string | Date): string {
+  const remaining = Math.max(
+    0,
+    Math.floor((new Date(target).getTime() - Date.now()) / 1000)
+  );
+
+  const days = Math.floor(remaining / 86400);
+  const hours = Math.floor((remaining % 86400) / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+
+  const parts: string[] = [];
+
+  if (days) parts.push(`${days} ${days === 1 ? "day" : "days"}`);
+  if (hours) parts.push(`${hours} ${hours === 1 ? "hour" : "hours"}`);
+  if (minutes) parts.push(`${minutes} ${minutes === 1 ? "minute" : "minutes"}`);
+
+  // Show seconds when there are no days or hours, or as the final part.
+  if (seconds || parts.length === 0) {
+    parts.push(`${seconds} ${seconds === 1 ? "second" : "seconds"}`);
+  }
+
+  return parts.join(" ");
+}
+
 export function nowLocalIso() {
   const n = new Date();
   const p = (x: number) => String(x).padStart(2, "0");
