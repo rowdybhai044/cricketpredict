@@ -6,13 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { inr } from "@/lib/utils";
 import {
-  clearProfileAction,
   clearTransactionsAction,
-  profileAction,
   transactionsAction
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { ProfileResponse } from "@/types/auth/responses";
 import { TransactionsResponse } from "@/types/matches/responses";
 import { ArrowDownToLine, ArrowUpFromLine, Receipt } from "lucide-react";
 import Link from "next/link";
@@ -20,41 +17,8 @@ import { useEffect, useState } from "react";
 
 export default function Wallet() {
   const dispatch = useAppDispatch()
+  const wallet = Number(localStorage.getItem("wallet"));
   const [error, setError] = useState('');
-  const [user, setUser] = useState<ProfileResponse['user']>()
-
-  const {
-    loading: profileLoading,
-    successData: profileSuccessData,
-    error: profileError,
-    errorInfo: profileErrorInfo,
-  } = useAppSelector((state) => state.profileReducer);
-
-  // handle success data
-  useEffect(() => {
-    if (profileSuccessData) {
-      const user = profileSuccessData?.user || [];
-      setUser(user)
-      dispatch(clearProfileAction())
-    }
-  }, [profileSuccessData, dispatch])
-
-  // handle errors
-  useEffect(() => {
-    if (profileError) {
-      if (profileErrorInfo) {
-        setError(profileErrorInfo)
-      } else {
-        setError("Unable to fetch matches. Please try again.")
-      }
-    }
-  }, [profileError, profileErrorInfo])
-
-  useEffect(() => {
-    dispatch(profileAction())
-  }, [dispatch])
-
-
   const [transactions, setTransactions] = useState<TransactionsResponse['results']['transactions']>()
 
   const {
@@ -94,7 +58,7 @@ export default function Wallet() {
       <div className="space-y-6 px-4 pt-6">
         <Card className="px-4 py-8 text-center">
           <p className="text-sm text-muted">Available balance</p>
-          <p className="mt-2 text-[40px] font-bold leading-[48px] tabular-nums text-accent">{inr(Number(user?.wallet_balance))}</p>
+          <p className="mt-2 text-[40px] font-bold leading-[48px] tabular-nums text-accent">{inr(wallet)}</p>
           <div className="mt-6 grid grid-cols-2 gap-3">
             <Link href="/user/wallet/deposit"><Button className="w-full"><ArrowDownToLine className="h-5 w-5" />Deposit</Button></Link>
             <Link href="/user/wallet/withdraw"><Button variant="outline" className="w-full"><ArrowUpFromLine className="h-5 w-5" />Withdraw</Button></Link>
@@ -131,7 +95,6 @@ export default function Wallet() {
               ))}
             </Card>
           )}
-
         </section>
       </div>
     </>

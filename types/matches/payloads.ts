@@ -28,6 +28,7 @@ export interface MakeWithdrawPayload {
     upi_id?: string;
     bank_name?: string;
     account_number?: string;
+    confirm_account_number?: string;
     ifsc_code?: string;
     account_holder_name?: string;
 }

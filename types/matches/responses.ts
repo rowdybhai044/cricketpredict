@@ -105,6 +105,7 @@ export interface MakeDepositResponse {
 export interface MakeWithdrawResponse {
     success: string;
     message: string;
+    new_balance: string;
     withdrawal: {
         id: string;
         amount: string;

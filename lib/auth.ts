@@ -5,7 +5,6 @@ export function saveAuth(data: any) {
     localStorage.setItem("userId", String(user?.id));
     localStorage.setItem("name", user?.name);
     localStorage.setItem("dob", user?.date_of_birth);
-    localStorage.setItem("wallet", user?.wallet_balance);
     localStorage.setItem("date_joined", user?.date_joined);
 }
 

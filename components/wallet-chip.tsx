@@ -22,11 +22,16 @@ export function WalletChip() {
   // handle success data
   useEffect(() => {
     if (profileSuccessData) {
-      const user = profileSuccessData?.user || [];
-      setUser(user)
-      dispatch(clearProfileAction())
+      const user = profileSuccessData.user;
+
+      localStorage.setItem("wallet", String(user.wallet_balance));
+      setUser(user);
+
+      window.dispatchEvent(new Event("walletUpdated"));
+
+      dispatch(clearProfileAction());
     }
-  }, [profileSuccessData, dispatch])
+  }, [profileSuccessData, dispatch]);
 
   // handle errors
   useEffect(() => {
@@ -38,6 +43,25 @@ export function WalletChip() {
       }
     }
   }, [profileError, profileErrorInfo])
+
+  // Listen for wallet balance updates
+  useEffect(() => {
+    const updateWallet = () => {
+      const wallet = Number(localStorage.getItem("wallet") || 0);
+
+      setUser((previousUser) =>
+        previousUser
+          ? { ...previousUser, wallet_balance: String(wallet) }
+          : previousUser
+      );
+    };
+
+    window.addEventListener("walletUpdated", updateWallet);
+
+    return () => {
+      window.removeEventListener("walletUpdated", updateWallet);
+    };
+  }, []);
 
   useEffect(() => {
     dispatch(profileAction())
