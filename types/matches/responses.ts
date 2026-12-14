@@ -15,6 +15,15 @@ export interface MatchData {
     bet_close_time: string;
     status: string;
     winner: string | null;
+    bet_statistics: {
+        total_bets: number;
+        total_stake: string;
+        pending: number;
+        won: number;
+        lost: number;
+        cancelled: number;
+        refunded: number;
+    }
 }
 
 export interface GetAllMatchesResponse {

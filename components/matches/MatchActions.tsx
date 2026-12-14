@@ -2,7 +2,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Ban, Pencil, Trophy } from "lucide-react";
+import { Ban, Eye, Pencil, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { Match } from "./types";
 
 type Props = {
@@ -18,6 +19,7 @@ export function MatchActions({
   onSetWinner,
   onCancel,
 }: Props) {
+  const router = useRouter();
   const started = new Date() >= new Date(match.start_time);
 
   const canCancel = [
@@ -28,6 +30,15 @@ export function MatchActions({
 
   return (
     <div className="flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => router.push(`/admin/match/${match.id}`)}
+      >
+        <Eye className="h-4 w-4" />
+        View
+      </Button>
+
       <Button
         size="sm"
         variant="secondary"
