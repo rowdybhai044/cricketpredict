@@ -1,27 +1,29 @@
-
 "use client";
 
 import {
   ArrowLeft,
   Ban,
   CalendarDays,
+  ChevronRight,
   Clock,
   Info,
   Pencil,
+  RotateCcw,
   Trophy,
   Users,
-  Wallet
+  Wallet,
+  XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   betsByMatchAction,
@@ -35,31 +37,92 @@ import {
   getMatchByIDAction,
   refundMatchBetsAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 import { BETS_BY_MATCH, MATCHES } from "@/constants";
-
+import { formatDateTime, inr } from "@/lib/utils";
 import type {
   BetsByMatchResponse,
   GetMatchByIDResponse,
 } from "@/types/matches/responses";
 
-import { formatDateTime, inr } from "@/lib/utils";
-
-import { toast } from "sonner";
-
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
 import { SetWinnerModal } from "@/components/matches/SetWinnerModal";
-
 import type {
   Match,
   MatchForm,
   Winner,
 } from "@/components/matches/types";
 
-
-
 const PAGE_SIZE = 5;
+
+/* ------------------------------ UI helpers ------------------------------ */
+
+function TeamPanel({
+  code,
+  name,
+  option,
+  odds,
+  isWinner,
+}: {
+  code: string;
+  name: string;
+  option: string;
+  odds: string | number;
+  isWinner: boolean;
+}) {
+  return (
+    <div
+      className={`relative min-w-0 rounded-2xl border p-3 text-center transition-colors sm:p-5 ${isWinner
+        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+        : "border-border bg-elevated/60"
+        }`}
+    >
+      {isWinner && (
+        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-fg shadow">
+          <Trophy size={12} />
+          Winner
+        </span>
+      )}
+
+      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-surface text-lg font-extrabold tracking-wide shadow-sm ring-1 ring-border sm:size-20 sm:text-2xl">
+        {code}
+      </div>
+
+      <h2 className="mt-3 break-words text-sm font-bold sm:text-lg">{name}</h2>
+      <p className="mt-0.5 truncate text-xs text-muted">{option}</p>
+
+      <span className="mt-3 inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
+        {odds}x
+      </span>
+    </div>
+  );
+}
+
+function OptionChip({ option, label }: { option: string; label: string }) {
+  const isA = option === "option_a";
+  return (
+    <span
+      className={`inline-flex max-w-full items-center truncate rounded-full px-2.5 py-1 text-xs font-semibold ${isA ? "bg-primary/10 text-primary" : "bg-info/10 text-info"
+        }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function UserAvatar({ name }: { name?: string }) {
+  return (
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+      {(name?.trim().charAt(0) || "?").toUpperCase()}
+    </div>
+  );
+}
+
+const isWon = (s: unknown) => String(s).toLowerCase() === "won";
+
+/* -------------------------------- Page --------------------------------- */
 
 export default function AdminMatchDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -67,7 +130,6 @@ export default function AdminMatchDetailsPage() {
 
   const id = params.id;
 
-  // Match details reducer
   const {
     loading: matchLoading,
     successData: matchSuccessData,
@@ -75,7 +137,6 @@ export default function AdminMatchDetailsPage() {
     errorInfo: matchErrorInfo,
   } = useAppSelector((state) => state.getMatchByIDReducer);
 
-  // Bets by match reducer
   const {
     loading: betsLoading,
     successData: betsSuccessData,
@@ -83,16 +144,11 @@ export default function AdminMatchDetailsPage() {
     errorInfo: betsErrorInfo,
   } = useAppSelector((state) => state.betsByMatchReducer);
 
-  const matchResponse =
-    matchSuccessData as GetMatchByIDResponse | null;
-
+  const matchResponse = matchSuccessData as GetMatchByIDResponse | null;
   const match = matchResponse?.data;
 
-  const betsResponse =
-    betsSuccessData as BetsByMatchResponse | null;
-
+  const betsResponse = betsSuccessData as BetsByMatchResponse | null;
   const betsData = betsResponse?.data;
-
   const bets = betsData?.results ?? [];
   const totalBets = betsData?.count ?? 0;
 
@@ -129,34 +185,24 @@ export default function AdminMatchDetailsPage() {
 
   const saving = editMatchLoading;
 
-  // Fetch match details
   const fetchMatch = useCallback(() => {
-    dispatch(
-      getMatchByIDAction({
-        endPoint: `${MATCHES}${id}/`,
-      })
-    );
+    dispatch(getMatchByIDAction({ endPoint: `${MATCHES}${id}/` }));
   }, [dispatch, id]);
 
-  // Fetch bets for selected page
   const fetchBets = useCallback(() => {
     dispatch(
       betsByMatchAction({
-        endPoint: `${BETS_BY_MATCH}${id}/bets/?page=1&page_size=${PAGE_SIZE}`
+        endPoint: `${BETS_BY_MATCH}${id}/bets/?page=1&page_size=${PAGE_SIZE}`,
       })
     );
   }, [dispatch, id]);
 
   const up = (p: Partial<MatchForm>) => {
-    setForm((current) =>
-      current ? { ...current, ...p } : current
-    );
+    setForm((current) => (current ? { ...current, ...p } : current));
   };
 
-  // Open edit modal
   const openEdit = (m: Match) => {
     setErrors({});
-
     setForm({
       id: m.id,
       title: m.title,
@@ -167,15 +213,12 @@ export default function AdminMatchDetailsPage() {
       oddsA: String(m.odds_a),
       oddsB: String(m.odds_b),
       startTime: m.start_time.slice(0, 16),
-      betCloseTime: m.bet_close_time
-        ? m.bet_close_time.slice(0, 16)
-        : "",
+      betCloseTime: m.bet_close_time ? m.bet_close_time.slice(0, 16) : "",
       tournament: m.league_name,
       format: m.game_type,
     });
   };
 
-  // Submit edit
   const submit = () => {
     if (!form) return;
 
@@ -201,13 +244,10 @@ export default function AdminMatchDetailsPage() {
     }
 
     setErrors(e);
-
     if (Object.keys(e).length) return;
 
     const payload = {
-      title:
-        form.title.trim() ||
-        `${form.aName.trim()} vs ${form.bName.trim()}`,
+      title: form.title.trim() || `${form.aName.trim()} vs ${form.bName.trim()}`,
       league_name: form.tournament.trim(),
       game_type: form.format.trim(),
       team_a: form.aName.trim(),
@@ -222,71 +262,42 @@ export default function AdminMatchDetailsPage() {
       bet_close_time: new Date(form.betCloseTime).toISOString(),
     };
 
-    dispatch(
-      editMatchAction({
-        endPoint: `${MATCHES}${id}/`,
-        ...payload,
-      })
-    );
+    dispatch(editMatchAction({ endPoint: `${MATCHES}${id}/`, ...payload }));
   };
 
-  // Open winner modal
   const handleSetWinner = (m: Match) => {
     setWinner("option_a");
     setResultFor(m);
   };
 
-  // Submit winner
   const submitWinner = () => {
     if (!resultFor) return;
-
-    dispatch(
-      editMatchAction({
-        endPoint: `${MATCHES}${id}/`,
-        winner,
-      })
-    );
+    dispatch(editMatchAction({ endPoint: `${MATCHES}${id}/`, winner }));
   };
 
-  // Open cancellation modal
   const handleCancel = (m: Match) => {
     dispatch(clearCancelMatchAction());
     dispatch(clearRefundMatchBetsAction());
-
     setCancelFor(m);
     setCancelStep("confirm");
     setPendingCount(0);
   };
 
-  // Close cancellation modal
   const closeCancelModal = () => {
     if (cancelMatchLoading || refundMatchBetsLoading) return;
-
     setCancelFor(null);
     setCancelStep("confirm");
     setPendingCount(0);
   };
 
-  // Submit cancellation
   const submitCancel = () => {
     if (!cancelFor) return;
-
-    dispatch(
-      cancelMatchAction({
-        endPoint: `${MATCHES}${id}/cancel/`,
-      })
-    );
+    dispatch(cancelMatchAction({ endPoint: `${MATCHES}${id}/cancel/` }));
   };
 
-  // Refund pending bets
   const submitRefund = () => {
     if (!cancelFor) return;
-
-    dispatch(
-      refundMatchBetsAction({
-        endPoint: `${MATCHES}${id}/refund-bets/`,
-      })
-    );
+    dispatch(refundMatchBetsAction({ endPoint: `${MATCHES}${id}/refund-bets/` }));
   };
 
   // Edit match / winner success
@@ -294,34 +305,20 @@ export default function AdminMatchDetailsPage() {
     if (!editMatchSuccessData) return;
 
     toast.success(
-      resultFor
-        ? "Winner assigned successfully."
-        : "Match updated successfully."
+      resultFor ? "Winner assigned successfully." : "Match updated successfully."
     );
 
     setForm(null);
     setResultFor(null);
-
     dispatch(clearEditMatchAction());
-
     fetchMatch();
     fetchBets();
-  }, [
-    editMatchSuccessData,
-    resultFor,
-    dispatch,
-    fetchMatch,
-    fetchBets,
-  ]);
+  }, [editMatchSuccessData, resultFor, dispatch, fetchMatch, fetchBets]);
 
   // Edit match / winner error
   useEffect(() => {
     if (!editMatchError) return;
-
-    toast.error(
-      editMatchErrorInfo || "Unable to update match."
-    );
-
+    toast.error(editMatchErrorInfo || "Unable to update match.");
     dispatch(clearEditMatchAction());
   }, [editMatchError, editMatchErrorInfo, dispatch]);
 
@@ -330,29 +327,19 @@ export default function AdminMatchDetailsPage() {
     if (!cancelMatchSuccessData) return;
 
     toast.success("Match cancelled successfully.");
-
     setCancelFor(null);
     setCancelStep("confirm");
     setPendingCount(0);
-
     dispatch(clearCancelMatchAction());
-
     fetchMatch();
     fetchBets();
-  }, [
-    cancelMatchSuccessData,
-    dispatch,
-    fetchMatch,
-    fetchBets,
-  ]);
+  }, [cancelMatchSuccessData, dispatch, fetchMatch, fetchBets]);
 
   // Cancellation error
   useEffect(() => {
     if (!cancelMatchError) return;
 
-    const message =
-      cancelMatchErrorInfo || "Unable to cancel match.";
-
+    const message = cancelMatchErrorInfo || "Unable to cancel match.";
     const count = message.match(/(\d+)\s+pending bet/i);
 
     if (count) {
@@ -369,39 +356,22 @@ export default function AdminMatchDetailsPage() {
   useEffect(() => {
     if (!refundMatchBetsSuccessData) return;
 
-    const refundedCount =
-      refundMatchBetsSuccessData.refunded_count ?? 0;
-
+    const refundedCount = refundMatchBetsSuccessData.refunded_count ?? 0;
     toast.success(`${refundedCount} bet(s) refunded successfully.`);
 
     setPendingCount(0);
     setCancelStep("confirm");
-
     dispatch(clearRefundMatchBetsAction());
-
     fetchMatch();
     fetchBets();
-  }, [
-    refundMatchBetsSuccessData,
-    dispatch,
-    fetchMatch,
-    fetchBets,
-  ]);
+  }, [refundMatchBetsSuccessData, dispatch, fetchMatch, fetchBets]);
 
   // Refund error
   useEffect(() => {
     if (!refundMatchBetsError) return;
-
-    toast.error(
-      refundMatchBetsErrorInfo || "Unable to refund bets."
-    );
-
+    toast.error(refundMatchBetsErrorInfo || "Unable to refund bets.");
     dispatch(clearRefundMatchBetsAction());
-  }, [
-    refundMatchBetsError,
-    refundMatchBetsErrorInfo,
-    dispatch,
-  ]);
+  }, [refundMatchBetsError, refundMatchBetsErrorInfo, dispatch]);
 
   useEffect(() => {
     dispatch(clearGetMatchByIDAction());
@@ -416,24 +386,33 @@ export default function AdminMatchDetailsPage() {
     };
   }, [dispatch, fetchMatch, fetchBets]);
 
+  /* ----------------------------- Loading state ---------------------------- */
+
   if (matchLoading && !match) {
     return (
       <div className="space-y-5">
-        <div className="h-8 w-40 animate-pulse rounded-lg bg-muted" />
-        <Card className="h-64 animate-pulse" />
-        <Card className="h-80 animate-pulse" />
+        <Skeleton className="h-9 w-48 rounded-xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} className="h-20 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
   }
+
+  /* ------------------------------ Error state ----------------------------- */
 
   if (matchError || !match) {
     return (
       <div className="space-y-5">
         <Link
           href="/admin/matches"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-foreground"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft className="h-4 w-4" />
           Back to matches
         </Link>
 
@@ -446,266 +425,175 @@ export default function AdminMatchDetailsPage() {
                 ? matchErrorInfo
                 : "Match not found or unavailable."
             }
-            action={
-              <Button onClick={fetchMatch}>
-                Try again
-              </Button>
-            }
+            action={<Button onClick={fetchMatch}>Try again</Button>}
           />
         </Card>
       </div>
     );
   }
 
+  /* ------------------------------ Derived data ---------------------------- */
+
   const isCompleted = match.status === "COMPLETED";
   const canSetWinner =
     !match.winner &&
-    match.status !== "CANCELLED" &&
-    new Date() >= new Date(match.start_time);
-
-  const canCancel = [
-    "UPCOMING",
-    "LIVE",
-    "BET_CLOSED",
-  ].includes(match.status);
-
+    !["CANCELLED", "COMPLETED"].includes(match.status) &&
+    new Date(match.start_time).getTime() <= Date.now();
+  const canCancel = ["UPCOMING", "LIVE", "BET_CLOSED"].includes(match.status);
   const currentMatch = match as Match;
+
+  const s = match.bet_statistics;
+  const total = Number(s.total_bets) || 0;
+  const pct = (n: number) => (total ? `${(Number(n) / total) * 100}%` : "0%");
+
+  const stats = [
+    { label: "Total bets", value: s.total_bets, icon: Users, tone: "bg-info/10 text-info" },
+    { label: "Total stake", value: inr(Number(s.total_stake), false), icon: Wallet, tone: "bg-primary/10 text-primary" },
+    { label: "Pending", value: s.pending, icon: Clock, tone: "bg-warning/10 text-warning" },
+    { label: "Won", value: s.won, icon: Trophy, tone: "bg-primary/10 text-primary" },
+    { label: "Lost", value: s.lost, icon: XCircle, tone: "bg-danger/10 text-danger" },
+    { label: "Refunded", value: s.refunded, icon: RotateCcw, tone: "bg-accent/10 text-accent" },
+  ];
+
+  /* --------------------------------- View --------------------------------- */
 
   return (
     <div className="space-y-6 pb-10">
-
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-2">
-          <Link
-            href="/admin/matches"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft size={16} />
-            Back to matches
-          </Link>
+      <div className="space-y-4">
+        <Link
+          href="/admin/matches"
+          className="inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to matches
+        </Link>
 
-          <h1 className="text-2xl font-bold">
-            Match Details
-          </h1>
-        </div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold">Match details</h1>
+              <StatusBadge status={match.status.toLowerCase()} />
+            </div>
+            <p className="mt-1 truncate text-sm text-muted">{match.title}</p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={match.status.toLowerCase()} />
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => openEdit(currentMatch)}
-          >
-            <Pencil className="mr-2 h-4 w-4" />
-            Edit
-          </Button>
-
-          {canSetWinner && (
-            <Button
-              size="sm"
-              onClick={() => handleSetWinner(currentMatch)}
-            >
-              <Trophy className="mr-2 h-4 w-4" />
-              Set Winner
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => openEdit(currentMatch)}>
+              <Pencil className="mr-2 h-4 w-4" />
+              Edit
             </Button>
-          )}
 
-          {canCancel && (
-            <Button
-              size="sm"
-              variant="dangerSolid"
-              // destructive
-              onClick={() => handleCancel(currentMatch)}
-            >
-              <Ban className="mr-2 h-4 w-4" />
-              Cancel
-            </Button>
-          )}
+            {canSetWinner && (
+              <Button size="sm" onClick={() => handleSetWinner(currentMatch)}>
+                <Trophy className="mr-2 h-4 w-4" />
+                Set winner
+              </Button>
+            )}
+
+            {canCancel && (
+              <Button
+                size="sm"
+                variant="dangerSolid"
+                onClick={() => handleCancel(currentMatch)}
+              >
+                <Ban className="mr-2 h-4 w-4" />
+                Cancel
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Match information */}
+      {/* Match hero */}
       <Card className="overflow-hidden p-0">
-        <div className="border-b border-border bg-muted/30 px-5 py-4 text-center">
-          <p className="text-sm font-semibold text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-gradient-to-b from-primary/10 to-transparent px-5 py-4">
+          <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold shadow-sm ring-1 ring-border">
             {match.league_name}
-          </p>
-
-          <p className="mt-1 text-xs text-muted-foreground">
+          </span>
+          <span className="rounded-full bg-elevated px-3 py-1 text-xs font-medium text-muted">
             {match.game_type}
-          </p>
+          </span>
         </div>
 
-        {/* Teams */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-8 sm:px-8">
-          <div className="min-w-0 text-center">
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-muted text-xl font-bold sm:size-20">
-              {match.team_a_code}
-            </div>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-6 pt-8 sm:gap-4 sm:px-8">
+          <TeamPanel
+            code={match.team_a_code}
+            name={match.team_a}
+            option={match.option_a}
+            odds={match.odds_a}
+            isWinner={isCompleted && match.winner === "option_a"}
+          />
 
-            <h2 className="mt-3 break-words font-bold sm:text-xl">
-              {match.team_a}
-            </h2>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              {match.option_a}
-            </p>
-
-            <p className="mt-2 text-sm font-bold text-primary">
-              Odds: {match.odds_a}x
-            </p>
-
-            {isCompleted && match.winner === "option_a" && (
-              <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                <Trophy size={13} />
-                Winner
-              </span>
-            )}
-          </div>
-
-          <span className="text-xl font-black text-muted-foreground">
+          <span className="flex size-9 items-center justify-center rounded-full border border-border bg-elevated text-[11px] font-black text-muted sm:size-11 sm:text-xs">
             VS
           </span>
 
-          <div className="min-w-0 text-center">
-            <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-muted text-xl font-bold sm:size-20">
-              {match.team_b_code}
-            </div>
-
-            <h2 className="mt-3 break-words font-bold sm:text-xl">
-              {match.team_b}
-            </h2>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              {match.option_b}
-            </p>
-
-            <p className="mt-2 text-sm font-bold text-primary">
-              Odds: {match.odds_b}x
-            </p>
-
-            {isCompleted && match.winner === "option_b" && (
-              <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                <Trophy size={13} />
-                Winner
-              </span>
-            )}
-          </div>
+          <TeamPanel
+            code={match.team_b_code}
+            name={match.team_b}
+            option={match.option_b}
+            odds={match.odds_b}
+            isWinner={isCompleted && match.winner === "option_b"}
+          />
         </div>
 
-        {/* Match dates */}
         <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 sm:p-5">
-          <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-3">
-            <CalendarDays className="h-5 w-5 text-muted-foreground" />
-
+          <div className="flex items-center gap-3 rounded-xl bg-elevated p-3">
+            <div className="rounded-lg bg-info/10 p-2 text-info">
+              <CalendarDays className="h-5 w-5" />
+            </div>
             <div>
-              <p className="text-xs text-muted-foreground">
-                Match starts
-              </p>
-
-              <p className="text-sm font-semibold">
-                {formatDateTime(match.start_time)}
-              </p>
+              <p className="text-xs text-muted">Match starts</p>
+              <p className="text-sm font-semibold">{formatDateTime(match.start_time)}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl bg-muted/40 p-3">
-            <Clock className="h-5 w-5 text-muted-foreground" />
-
+          <div className="flex items-center gap-3 rounded-xl bg-elevated p-3">
+            <div className="rounded-lg bg-warning/10 p-2 text-warning">
+              <Clock className="h-5 w-5" />
+            </div>
             <div>
-              <p className="text-xs text-muted-foreground">
-                Betting closes
-              </p>
-
-              <p className="text-sm font-semibold">
-                {formatDateTime(match.bet_close_time)}
-              </p>
+              <p className="text-xs text-muted">Betting closes</p>
+              <p className="text-sm font-semibold">{formatDateTime(match.bet_close_time)}</p>
             </div>
           </div>
         </div>
 
-        {/* Winner */}
         {isCompleted && (
-          <div className="border-t border-border bg-primary/5 p-4">
-            <div className="flex items-center gap-3">
-              <Trophy className="h-5 w-5 text-primary" />
-
-              <div>
-                <p className="text-sm font-semibold">
-                  Match winner
-                </p>
-
-                <p className="text-sm text-muted-foreground">
-                  {match.winner === "option_a"
-                    ? match.option_a
-                    : match.winner === "option_b"
-                      ? match.option_b
-                      : "Not available"}
-                </p>
-              </div>
+          <div className="flex items-center gap-3 border-t border-border bg-primary/5 p-4">
+            <div className="rounded-lg bg-primary/10 p-2 text-primary">
+              <Trophy className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs text-muted">Match winner</p>
+              <p className="text-sm font-bold">
+                {match.winner === "option_a"
+                  ? match.option_a
+                  : match.winner === "option_b"
+                    ? match.option_b
+                    : "Not available"}
+              </p>
             </div>
           </div>
         )}
       </Card>
 
       {/* Betting statistics */}
-      <div className="space-y-3">
-        <h2 className="text-lg font-bold">
-          Betting Statistics
-        </h2>
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Betting statistics</h2>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {[
-            {
-              label: "Total Bets",
-              value: match.bet_statistics.total_bets,
-              icon: Users,
-            },
-            {
-              label: "Total Stake",
-              value: inr(Number(match.bet_statistics.total_stake), false),
-              icon: Wallet,
-            },
-            {
-              label: "Pending",
-              value: match.bet_statistics.pending,
-              icon: Clock,
-            },
-            {
-              label: "Won",
-              value: match.bet_statistics.won,
-              icon: Trophy,
-            },
-            {
-              label: "Lost",
-              value: match.bet_statistics.lost,
-              icon: Users,
-            },
-            {
-              label: "Refunded",
-              value: match.bet_statistics.refunded,
-              icon: Wallet,
-            },
-          ].map((item) => {
+          {stats.map((item) => {
             const Icon = item.icon;
-
             return (
-              <Card
-                key={item.label}
-                className="flex items-center gap-3 p-4"
-              >
-                <div className="rounded-lg bg-muted p-2">
-                  <Icon className="h-5 w-5 text-muted-foreground" />
+              <Card key={item.label} className="flex items-center gap-3 p-4">
+                <div className={`rounded-xl p-2.5 ${item.tone}`}>
+                  <Icon className="h-5 w-5" />
                 </div>
-
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">
-                    {item.label}
-                  </p>
-
-                  <p className="mt-1 break-words text-lg font-bold">
+                  <p className="text-xs text-muted">{item.label}</p>
+                  <p className="mt-0.5 break-words text-lg font-bold tabular-nums">
                     {item.value}
                   </p>
                 </div>
@@ -713,44 +601,62 @@ export default function AdminMatchDetailsPage() {
             );
           })}
         </div>
-      </div>
 
-      {/* Bets table */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Settlement bar */}
+        {total > 0 && (
+          <Card className="space-y-3 p-4">
+            <div className="flex h-2.5 overflow-hidden rounded-full bg-elevated">
+              <div className="bg-primary" style={{ width: pct(s.won) }} />
+              <div className="bg-danger" style={{ width: pct(s.lost) }} />
+              <div className="bg-warning" style={{ width: pct(s.pending) }} />
+              <div className="bg-info" style={{ width: pct(s.refunded) }} />
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-primary" />Won</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-danger" />Lost</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-warning" />Pending</span>
+              <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-full bg-info" />Refunded</span>
+            </div>
+          </Card>
+        )}
+      </section>
+
+      {/* Recent bets */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold">Recent Bets</h2>
-            <p className="text-sm text-muted-foreground">
-              Latest 5 bets placed on this match.
-            </p>
+            <h2 className="text-lg font-bold">Recent bets</h2>
+            <p className="text-sm text-muted">Latest {PAGE_SIZE} bets placed on this match.</p>
           </div>
 
           <Link href={`/admin/matches/${id}/bets`}>
             <Button variant="outline" size="sm">
-              View All Bets ({totalBets})
+              View all ({totalBets})
+              <ChevronRight className="ml-1 h-4 w-4" />
             </Button>
           </Link>
         </div>
 
         <Card className="overflow-hidden p-0">
           {betsLoading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              Loading bets...
+            <div className="divide-y divide-border">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex items-center gap-3 p-4">
+                  <Skeleton className="size-9 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-3 w-1/4" />
+                  </div>
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </div>
+              ))}
             </div>
           ) : betsError ? (
             <EmptyState
               icon={<Info className="h-7 w-7" />}
               title="Unable to load bets"
-              hint={
-                typeof betsErrorInfo === "string"
-                  ? betsErrorInfo
-                  : "Please try again."
-              }
-              action={
-                <Button onClick={fetchBets}>
-                  Try again
-                </Button>
-              }
+              hint={typeof betsErrorInfo === "string" ? betsErrorInfo : "Please try again."}
+              action={<Button onClick={fetchBets}>Try again</Button>}
             />
           ) : bets.length === 0 ? (
             <EmptyState
@@ -763,57 +669,47 @@ export default function AdminMatchDetailsPage() {
               {/* Desktop table */}
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/40">
+                  <thead className="border-b border-border bg-elevated text-xs uppercase tracking-wide text-muted">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">User</th>
-                      <th className="px-4 py-3 font-semibold">Option</th>
-                      <th className="px-4 py-3 font-semibold">Stake</th>
-                      <th className="px-4 py-3 font-semibold">Odds</th>
-                      <th className="px-4 py-3 font-semibold">Payout</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Placed At</th>
+                      <th className="px-5 py-3 font-semibold">User</th>
+                      <th className="px-5 py-3 font-semibold">Option</th>
+                      <th className="px-5 py-3 font-semibold">Stake</th>
+                      <th className="px-5 py-3 font-semibold">Odds</th>
+                      <th className="px-5 py-3 font-semibold">Payout</th>
+                      <th className="px-5 py-3 font-semibold">Status</th>
+                      <th className="px-5 py-3 font-semibold">Placed at</th>
                     </tr>
                   </thead>
 
-                  <tbody>
+                  <tbody className="divide-y divide-border">
                     {bets.map((bet) => (
-                      <tr
-                        key={bet.id}
-                        className="border-b border-border last:border-0"
-                      >
-                        <td className="px-4 py-4">
-                          <p className="font-semibold">
-                            {bet.user.name}
-                          </p>
-
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {bet.user.mobile}
-                          </p>
+                      <tr key={bet.id} className="transition-colors hover:bg-elevated/50">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <UserAvatar name={bet.user.name} />
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold">{bet.user.name}</p>
+                              <p className="text-xs text-muted">{bet.user.mobile}</p>
+                            </div>
+                          </div>
                         </td>
-
-                        <td className="px-4 py-4 font-medium">
-                          {bet.chosen_option === "option_a"
-                            ? match.option_a
-                            : match.option_b}
+                        <td className="px-5 py-3.5">
+                          <OptionChip
+                            option={bet.chosen_option}
+                            label={bet.chosen_option === "option_a" ? match.option_a : match.option_b}
+                          />
                         </td>
-
-                        <td className="px-4 py-4 font-semibold">
+                        <td className="px-5 py-3.5 font-semibold tabular-nums">
                           {inr(Number(bet.stake), false)}
                         </td>
-
-                        <td className="px-4 py-4">
-                          {bet.odds}x
-                        </td>
-
-                        <td className="px-4 py-4 font-semibold">
+                        <td className="px-5 py-3.5 tabular-nums">{bet.odds}x</td>
+                        <td className={`px-5 py-3.5 font-semibold tabular-nums ${isWon(bet.status) ? "text-primary" : ""}`}>
                           {inr(Number(bet.potential_payout), false)}
                         </td>
-
-                        <td className="px-4 py-4">
+                        <td className="px-5 py-3.5">
                           <StatusBadge status={bet.status} />
                         </td>
-
-                        <td className="px-4 py-4 text-xs text-muted-foreground">
+                        <td className="whitespace-nowrap px-5 py-3.5 text-xs text-muted">
                           {formatDateTime(bet.created_at)}
                         </td>
                       </tr>
@@ -827,75 +723,52 @@ export default function AdminMatchDetailsPage() {
                 {bets.map((bet) => (
                   <div key={bet.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="break-words font-semibold">
-                          {bet.user.name}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {bet.user.mobile}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <UserAvatar name={bet.user.name} />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold">{bet.user.name}</p>
+                          <p className="text-xs text-muted">{bet.user.mobile}</p>
+                        </div>
                       </div>
-
                       <StatusBadge status={bet.status} />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-elevated p-3 text-sm">
                       <div>
-                        <p className="text-xs text-muted-foreground">
-                          Selected option
-                        </p>
-
-                        <p className="mt-1 font-semibold">
-                          {bet.chosen_option === "option_a"
-                            ? match.option_a
-                            : match.option_b}
-                        </p>
+                        <p className="text-xs text-muted">Picked</p>
+                        <div className="mt-1">
+                          <OptionChip
+                            option={bet.chosen_option}
+                            label={bet.chosen_option === "option_a" ? match.option_a : match.option_b}
+                          />
+                        </div>
                       </div>
-
                       <div>
-                        <p className="text-xs text-muted-foreground">
-                          Stake
-                        </p>
-
-                        <p className="mt-1 font-semibold">
-                          {inr(Number(bet.stake), false)}
-                        </p>
+                        <p className="text-xs text-muted">Odds</p>
+                        <p className="mt-1 font-semibold tabular-nums">{bet.odds}x</p>
                       </div>
-
                       <div>
-                        <p className="text-xs text-muted-foreground">
-                          Odds
-                        </p>
-
-                        <p className="mt-1 font-semibold">
-                          {bet.odds}x
-                        </p>
+                        <p className="text-xs text-muted">Stake</p>
+                        <p className="mt-1 font-semibold tabular-nums">{inr(Number(bet.stake), false)}</p>
                       </div>
-
                       <div>
-                        <p className="text-xs text-muted-foreground">
-                          Potential payout
-                        </p>
-
-                        <p className="mt-1 font-semibold">
+                        <p className="text-xs text-muted">Potential payout</p>
+                        <p className={`mt-1 font-semibold tabular-nums ${isWon(bet.status) ? "text-primary" : ""}`}>
                           {inr(Number(bet.potential_payout), false)}
                         </p>
                       </div>
                     </div>
 
-                    <p className="text-xs text-muted-foreground">
-                      Placed: {formatDateTime(bet.created_at)}
-                    </p>
+                    <p className="text-xs text-muted">Placed {formatDateTime(bet.created_at)}</p>
                   </div>
                 ))}
               </div>
             </>
           )}
         </Card>
-      </div>
+      </section>
 
-      {/* Edit Match Modal */}
+      {/* Modals */}
       <MatchFormModal
         form={form}
         errors={errors}
@@ -905,7 +778,6 @@ export default function AdminMatchDetailsPage() {
         onSubmit={submit}
       />
 
-      {/* Set Winner Modal */}
       <SetWinnerModal
         match={resultFor}
         winner={winner}
@@ -915,7 +787,6 @@ export default function AdminMatchDetailsPage() {
         onSubmit={submitWinner}
       />
 
-      {/* Cancel Match Modal */}
       <CancelMatchModal
         open={!!cancelFor}
         step={cancelStep}
