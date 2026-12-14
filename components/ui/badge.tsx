@@ -3,8 +3,10 @@ import { cn } from "@/lib/utils";
 export type BadgeKind =
   | "live"
   | "upcoming"
+  | "bet_closed"
   | "completed"
   | "cancelled"
+  | "bet_placed"
   | "pending"
   | "approved"
   | "rejected"
@@ -18,8 +20,10 @@ export type BadgeKind =
 const styles: Record<BadgeKind, string> = {
   live: "bg-danger/15 text-danger",
   upcoming: "bg-info/15 text-info",
+  bet_closed: "bg-warning/15 text-warning",
   completed: "bg-elevated text-muted",
   cancelled: "bg-elevated text-muted",
+  bet_placed: "bg-info/15 text-info",
   pending: "bg-warning/15 text-warning",
   approved: "bg-primary/15 text-primary",
   paid: "bg-primary/15 text-primary",
@@ -49,7 +53,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
         badgeStyle,
         className
       )}
@@ -60,7 +64,9 @@ export function StatusBadge({
           normalizedStatus === "live" && "animate-pulse"
         )}
       />
-      {status}
+      {normalizedStatus
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (char) => char.toUpperCase())}
     </span>
   );
 }

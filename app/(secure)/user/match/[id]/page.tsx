@@ -75,7 +75,7 @@ export default function PlaceBet() {
   const dispatch = useAppDispatch();
 
   const [error, setError] = useState("");
-  const [match, setMatch] = useState<GetMatchByIDResponse["match"] | null>(null);
+  const [match, setMatch] = useState<GetMatchByIDResponse["data"] | null>(null);
 
   const [bettingExpired, setBettingExpired] = useState(false);
 
@@ -160,8 +160,8 @@ export default function PlaceBet() {
 
   // Match API success
   useEffect(() => {
-    if (matchSuccessData?.match) {
-      setMatch(matchSuccessData.match);
+    if (matchSuccessData?.data) {
+      setMatch(matchSuccessData.data);
     }
   }, [matchSuccessData]);
 

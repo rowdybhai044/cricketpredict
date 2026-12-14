@@ -28,7 +28,7 @@ export interface GetAllMatchesResponse {
 
 export interface GetMatchByIDResponse {
     success: boolean;
-    match: MatchData;
+    data: MatchData;
 }
 
 export interface CreateMatchResponse {
