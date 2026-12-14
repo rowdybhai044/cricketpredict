@@ -65,6 +65,12 @@ export interface PlaceBetPayload {
     stake: string;
 }
 
+export interface BetsByMatchPayload {
+    id: string;
+    page?: string;
+    page_size?: string;
+}
+
 export interface TransactionsPayload {
     endPoint?: string;
 }

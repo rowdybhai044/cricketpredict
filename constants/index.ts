@@ -29,6 +29,8 @@ export const DELETE_MATCH = "/api/matches/";
 
 export const MY_BETS = "/api/matches/my-bets/";
 export const PLACE_BET = "/api/matches/place-bet/";
+export const BETS_BY_MATCH = "/api/matches/";
+
 export const PAYMENTS = "/api/payments/";
 export const WALLET = "/api/wallet/";
 export const TRANSACTIONS = "/api/wallet/transactions/";

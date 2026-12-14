@@ -51,11 +51,13 @@ export interface DeleteMatchResponse {
 export interface CancelMatchResponse {
     success: boolean;
     message: string;
+    match: MatchData;
 }
 
 export interface RefundMatchBetsResponse {
     success: boolean;
     message: string;
+    refunded_count: number;
 }
 
 export interface BetData {
@@ -80,6 +82,29 @@ export interface PlaceBetResponse {
     message: string;
     bet: BetData;
     new_balance: string;
+}
+
+export interface BetsByMatchResponse {
+    success: string;
+    data: {
+        count: number;
+        next: string | null;
+        previous: string | null;
+        results: {
+            id: number;
+            user: {
+                id: number;
+                name: string;
+                mobile: string;
+            };
+            chosen_option: string;
+            stake: string;
+            odds: string;
+            potential_payout: string;
+            status: string;
+            created_at: string;
+        }[]
+    };
 }
 
 export interface Transaction {

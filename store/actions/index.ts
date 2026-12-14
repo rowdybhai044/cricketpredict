@@ -13,6 +13,7 @@ import { editMatchAction, clearEditMatchAction } from "../slices/match-edit";
 import { deleteMatchAction, clearDeleteMatchAction } from "../slices/match-delete";
 import { myBetsAction, clearMyBetsAction } from "../slices/user-my-bets";
 import { placeBetAction, clearPlaceBetAction } from "../slices/user-place-bet";
+import { betsByMatchAction, clearBetsByMatchAction } from "../slices/match-bets";
 import { transactionsAction, clearTransactionsAction } from "../slices/user-transactions";
 import { makeDepositAction, clearMakeDepositAction } from "../slices/user-make-deposit";
 import { makeWithdrawAction, clearMakeWithdrawAction } from "../slices/user-my-withdrawals";
@@ -36,6 +37,7 @@ export {
   deleteMatchAction, clearDeleteMatchAction,
   myBetsAction, clearMyBetsAction,
   placeBetAction, clearPlaceBetAction,
+  betsByMatchAction, clearBetsByMatchAction,
   transactionsAction, clearTransactionsAction,
   makeDepositAction, clearMakeDepositAction,
   makeWithdrawAction, clearMakeWithdrawAction,
