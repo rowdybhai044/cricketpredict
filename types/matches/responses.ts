@@ -48,6 +48,16 @@ export interface DeleteMatchResponse {
     message: string;
 }
 
+export interface CancelMatchResponse {
+    success: boolean;
+    message: string;
+}
+
+export interface RefundMatchBetsResponse {
+    success: boolean;
+    message: string;
+}
+
 export interface BetData {
     id: number;
     match: MatchData;

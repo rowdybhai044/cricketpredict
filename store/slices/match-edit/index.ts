@@ -7,7 +7,7 @@ import { EditMatchPayload } from "@/types/matches/payloads";
 const editMatchSlice = sliceCreator<EditMatchPayload, EditMatchResponse>(
   "editMatchAction",
   EDIT_MATCH,
-  "post"
+  "patch"
 );
 
 const {

@@ -17,6 +17,8 @@ import { transactionsAction, clearTransactionsAction } from "../slices/user-tran
 import { makeDepositAction, clearMakeDepositAction } from "../slices/user-make-deposit";
 import { makeWithdrawAction, clearMakeWithdrawAction } from "../slices/user-my-withdrawals";
 import { getQRAction, clearGetQRAction } from "../slices/user-get-qr";
+import { cancelMatchAction, clearCancelMatchAction } from "../slices/match-cancel";
+import { refundMatchBetsAction, clearRefundMatchBetsAction } from "../slices/match-refund-bets";
 
 export {
   loginPasswordAction, clearLoginPasswordAction,
@@ -38,5 +40,7 @@ export {
   makeDepositAction, clearMakeDepositAction,
   makeWithdrawAction, clearMakeWithdrawAction,
   getQRAction, clearGetQRAction,
+  cancelMatchAction, clearCancelMatchAction,
+  refundMatchBetsAction, clearRefundMatchBetsAction,
 
 }

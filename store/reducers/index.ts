@@ -19,6 +19,8 @@ import transactionsReducer from "../slices/user-transactions";
 import makeDepositReducer from "../slices/user-make-deposit";
 import makeWithdrawReducer from "../slices/user-my-withdrawals";
 import getQRReducer from "../slices/user-get-qr";
+import cancelMatchReducer from "../slices/match-cancel";
+import refundMatchBetsReducer from "../slices/match-refund-bets";
 
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
@@ -29,6 +31,7 @@ const rootReducer = combineReducers({
   myBetsReducer, placeBetReducer,
   transactionsReducer, makeDepositReducer, makeWithdrawReducer,
   getQRReducer,
+  cancelMatchReducer, refundMatchBetsReducer,
 });
 
 export default rootReducer;

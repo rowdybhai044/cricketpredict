@@ -47,6 +47,14 @@ export interface DeleteMatchPayload {
     endPoint: string;
 }
 
+export interface CancelMatchPayload {
+    endPoint: string;
+}
+
+export interface RefundMatchBetsPayload {
+    endPoint: string;
+}
+
 export interface MyBetsPayload {
     endPoint?: string;
 }

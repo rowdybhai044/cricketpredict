@@ -7,7 +7,7 @@ import { DeleteMatchPayload } from "@/types/matches/payloads";
 const deleteMatchSlice = sliceCreator<DeleteMatchPayload, DeleteMatchResponse>(
   "deleteMatchAction",
   DELETE_MATCH,
-  "post"
+  "delete"
 );
 
 const {
