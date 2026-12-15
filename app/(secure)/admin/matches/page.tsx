@@ -18,8 +18,6 @@ import {
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetAllMatchesResponse } from "@/types/matches/responses";
-import { CircleDot, Info, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
@@ -29,6 +27,20 @@ import { MatchTable } from "@/components/matches/MatchTable";
 import { SetWinnerModal } from "@/components/matches/SetWinnerModal";
 import type { Match } from "@/components/matches/types";
 import { emptyForm, type MatchForm, type Winner } from "@/components/matches/types";
+
+
+
+import {
+  PageHeader,
+  StatTile,
+  errMsg,
+  listVariants,
+} from "@/components/admin/shared";
+import { Skeleton } from "@/components/ui/skeleton";
+import { AnimatePresence, motion } from "framer-motion";
+import { CalendarClock, CheckCircle2, CircleDot, Info, LayoutList, Plus, Radio } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+
 
 type F =
   | "all"
@@ -97,6 +109,26 @@ export default function AdminMatches() {
   } = useAppSelector((state) => state.refundMatchBetsReducer);
 
   const saving = createMatchLoading || editMatchLoading;
+
+  const stats = useMemo(
+    () => ({
+      total: matches.length,
+      live: matches.filter((m) => m.status === "LIVE").length,
+      upcoming: matches.filter((m) => m.status === "UPCOMING").length,
+      completed: matches.filter((m) => m.status === "COMPLETED").length,
+    }),
+    [matches]
+  );
+
+  const refetch = () =>
+    dispatch(
+      getAllMatchesAction({
+        endPoint: filter === "all" ? MATCHES : `${MATCHES}?status=${filter}`,
+      })
+    );
+
+  const showStats =
+    filter === "all" && !getAllMatchesLoading && !error && matches.length > 0;
 
   const up = (p: Partial<MatchForm>) =>
     setForm((current) =>
@@ -400,19 +432,38 @@ export default function AdminMatches() {
 
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Matches</h1>
-        <Button
-          onClick={() => {
-            setErrors({});
-            setForm({ ...emptyForm });
-          }}
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        title="Matches"
+        subtitle="Create, manage and settle matches."
+        action={
+          <Button
+            className="transition-transform active:scale-95"
+            onClick={() => {
+              setErrors({});
+              setForm({ ...emptyForm });
+            }}
+          >
+            <Plus className="h-5 w-5" />
+            Create match
+          </Button>
+        }
+      />
+
+      {showStats && (
+        <motion.div
+          variants={listVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
         >
-          <Plus className="h-5 w-5" />
-          Create match
-        </Button>
-      </div>
+          <StatTile label="Total" value={stats.total} icon={LayoutList} tone="bg-info/10 text-info" />
+          <StatTile label="Live" value={stats.live} icon={Radio} tone="bg-danger/10 text-danger" />
+          <StatTile label="Upcoming" value={stats.upcoming} icon={CalendarClock} tone="bg-warning/10 text-warning" />
+          <StatTile label="Completed" value={stats.completed} icon={CheckCircle2} tone="bg-primary/10 text-primary" />
+        </motion.div>
+      )}
+
       <Chips<F>
         value={filter}
         onChange={setFilter}
@@ -426,59 +477,55 @@ export default function AdminMatches() {
         ]}
       />
 
-      {getAllMatchesLoading ? (
-        <Card className="p-8 text-center text-sm text-muted">
-          Loading matches...
-        </Card>
-      ) : error ? (
-        <Card>
-          <EmptyState
-            icon={<Info className="h-7 w-7" />}
-            title="Unable to load matches"
-            hint={error}
-            action={
-              <Button
-                onClick={() =>
-                  dispatch(
-                    getAllMatchesAction({
-                      endPoint:
-                        filter === "all"
-                          ? MATCHES
-                          : `${MATCHES}?status=${filter}`,
-                    })
-                  )
-                }
-              >
-                Try again
-              </Button>
-            }
-          />
-        </Card>
-      ) : matches.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<CircleDot className="h-7 w-7" />}
-            title="No matches found"
-            hint="There are no matches available for this filter."
-          />
-        </Card>
-      ) : (
-        <>
-          <MatchTable
-            matches={matches}
-            onEdit={openEdit}
-            onSetWinner={handleSetWinner}
-            onCancel={handleCancel}
-          />
-
-          <MatchCard
-            matches={matches}
-            onEdit={openEdit}
-            onSetWinner={handleSetWinner}
-            onCancel={handleCancel}
-          />
-        </>
-      )}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={getAllMatchesLoading ? "loading" : error ? "error" : filter}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
+        >
+          {getAllMatchesLoading ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+              ))}
+            </div>
+          ) : error ? (
+            <Card>
+              <EmptyState
+                icon={<Info className="h-7 w-7" />}
+                title="Unable to load matches"
+                hint={errMsg(error, "Please try again.")}
+                action={<Button onClick={refetch}>Try again</Button>}
+              />
+            </Card>
+          ) : matches.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<CircleDot className="h-7 w-7" />}
+                title="No matches found"
+                hint="There are no matches available for this filter."
+              />
+            </Card>
+          ) : (
+            <>
+              <MatchTable
+                matches={matches}
+                onEdit={openEdit}
+                onSetWinner={handleSetWinner}
+                onCancel={handleCancel}
+              />
+              <MatchCard
+                matches={matches}
+                onEdit={openEdit}
+                onSetWinner={handleSetWinner}
+                onCancel={handleCancel}
+              />
+            </>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       {/* Create & Edit Modal */}
       <MatchFormModal
@@ -512,7 +559,6 @@ export default function AdminMatches() {
         onCancel={submitCancel}
         onRefund={submitRefund}
       />
-
     </div>
   );
 }

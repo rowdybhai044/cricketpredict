@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
-  ChevronDown,
   ArrowUpFromLine,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Info,
+  Landmark,
+  Smartphone,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -29,30 +33,44 @@ import { Modal } from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { CopyButton } from "@/components/copy-button";
 import { EmptyState } from "@/components/empty-state";
+import {
+  ListSkeleton,
+  PageHeader,
+  SearchInput,
+  errMsg,
+  itemVariants,
+  listVariants,
+} from "@/components/admin/shared";
 import { AdminWithdraw } from "@/types/matches/responses";
 
 const PAGE_SIZE = 10;
 
-function Detail({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
+const STRIPE: Record<string, string> = {
+  pending: "bg-warning",
+  paid: "bg-primary",
+  approved: "bg-primary",
+  rejected: "bg-danger",
+};
+
+function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-1.5 text-sm">
       <span className="text-muted">{label}</span>
-
-      <span className="flex items-center gap-1 font-mono text-right">
+      <span className="flex items-center gap-1 text-right font-mono">
         {value || "—"}
-        {value && (
-          <CopyButton
-            value={value}
-            label={`${label} copied`}
-          />
-        )}
+        {value && <CopyButton value={value} label={`${label} copied`} />}
       </span>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-elevated px-3.5 py-2.5">
+      <p className="pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+        {title}
+      </p>
+      <div className="divide-y divide-border">{children}</div>
     </div>
   );
 }
@@ -84,6 +102,8 @@ export default function AdminWithdrawals() {
   const [tab, setTab] = useState<"pending" | "history">("pending");
   const [withdrawals, setWithdrawals] = useState<AdminWithdraw[]>([]);
   const [total, setTotal] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [fetchError, setFetchError] = useState("");
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -95,17 +115,22 @@ export default function AdminWithdrawals() {
   const [rej, setRej] = useState<AdminWithdraw | null>(null);
   const [rejectNote, setRejectNote] = useState("");
 
+  const handleSearch = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
   // Fetch withdrawals
   useEffect(() => {
+    setFetchError("");
+
     const params = new URLSearchParams({
       status: tab,
       page: String(page),
       page_size: String(PAGE_SIZE),
     });
 
-    if (search.trim()) {
-      params.set("search", search.trim());
-    }
+    if (search.trim()) params.set("search", search.trim());
 
     dispatch(
       getWithdrawRequestsAction({
@@ -118,27 +143,25 @@ export default function AdminWithdrawals() {
     };
   }, [dispatch, tab, page, search, reload]);
 
-  // Handle list success
+  // List success
   useEffect(() => {
     if (!listData) return;
 
     setWithdrawals(listData.results);
     setTotal(listData.count);
-    dispatch(clearGetWithdrawRequestsAction());
-  }, [listData, dispatch]);
+    if (tab === "pending") setPendingCount(listData.count);
 
-  // Handle list error
+    dispatch(clearGetWithdrawRequestsAction());
+  }, [listData, tab, dispatch]);
+
+  // List error
   useEffect(() => {
     if (!listError) return;
-
-    const message =
-      (listErrorInfo as any)?.message || "Failed to load withdrawals";
-
-    toast.error(message);
+    setFetchError(errMsg(listErrorInfo, "Failed to load withdrawals"));
     dispatch(clearGetWithdrawRequestsAction());
   }, [listError, listErrorInfo, dispatch]);
 
-  // Handle paid success
+  // Paid success
   useEffect(() => {
     if (!paidData) return;
 
@@ -146,23 +169,19 @@ export default function AdminWithdrawals() {
 
     setPaid(null);
     setPaidNote("");
+    setOpen(null);
     setReload((prev) => prev + 1);
-
     dispatch(clearWithdrawPaidAction());
   }, [paidData, dispatch]);
 
-  // Handle paid error
+  // Paid error
   useEffect(() => {
     if (!paidError) return;
-
-    toast.error(
-      (paidErrorInfo as any)?.message || "Failed to mark withdrawal as paid"
-    );
-
+    toast.error(errMsg(paidErrorInfo, "Failed to mark withdrawal as paid"));
     dispatch(clearWithdrawPaidAction());
   }, [paidError, paidErrorInfo, dispatch]);
 
-  // Handle reject success
+  // Reject success
   useEffect(() => {
     if (!rejectData) return;
 
@@ -170,19 +189,15 @@ export default function AdminWithdrawals() {
 
     setRej(null);
     setRejectNote("");
+    setOpen(null);
     setReload((prev) => prev + 1);
-
     dispatch(clearWithdrawRejectAction());
   }, [rejectData, dispatch]);
 
-  // Handle reject error
+  // Reject error
   useEffect(() => {
     if (!rejectError) return;
-
-    toast.error(
-      (rejectErrorInfo as any)?.message || "Failed to reject withdrawal"
-    );
-
+    toast.error(errMsg(rejectErrorInfo, "Failed to reject withdrawal"));
     dispatch(clearWithdrawRejectAction());
   }, [rejectError, rejectErrorInfo, dispatch]);
 
@@ -196,7 +211,6 @@ export default function AdminWithdrawals() {
 
   const handlePaid = () => {
     if (!paid) return;
-
     dispatch(
       withdrawPaidAction({
         endPoint: `/api/payments/withdrawals/${paid.id}/pay/`,
@@ -207,7 +221,6 @@ export default function AdminWithdrawals() {
 
   const handleReject = () => {
     if (!rej) return;
-
     dispatch(
       withdrawRejectAction({
         endPoint: `/api/payments/withdrawals/${rej.id}/reject/`,
@@ -217,202 +230,209 @@ export default function AdminWithdrawals() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold">Withdrawal requests</h1>
-        <p className="mt-1 text-sm text-muted">
-          Review and process user withdrawal requests.
-        </p>
-      </div>
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        title="Withdrawal requests"
+        subtitle="Review and process user withdrawal requests."
+      />
 
-      <div className="max-w-xs">
-        <Tabs
-          id="wd"
-          value={tab}
-          onChange={handleTabChange}
-          tabs={[
-            { value: "pending", label: "Pending" },
-            { value: "history", label: "History" },
-          ]}
-        />
-      </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="max-w-xs flex-1">
+          <Tabs
+            id="wd"
+            value={tab}
+            onChange={handleTabChange}
+            tabs={[
+              { value: "pending", label: `Pending (${pendingCount})` },
+              { value: "history", label: "History" },
+            ]}
+          />
+        </div>
 
-      <div className="max-w-sm">
-        <Input
-          placeholder="Search mobile, name, UPI or account number..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+        <SearchInput
+          className="sm:max-w-sm"
+          placeholder="Search mobile, name, UPI or account..."
+          onSearch={handleSearch}
         />
       </div>
 
       {listLoading ? (
-        <Card className="p-8 text-center text-sm text-muted">
-          Loading withdrawals...
+        <ListSkeleton rows={4} />
+      ) : fetchError ? (
+        <Card>
+          <EmptyState
+            icon={<Info className="h-7 w-7" />}
+            title="Unable to load withdrawals"
+            hint={fetchError}
+            action={<Button onClick={() => setReload((r) => r + 1)}>Try again</Button>}
+          />
         </Card>
       ) : withdrawals.length === 0 ? (
         <Card>
           <EmptyState
             icon={<ArrowUpFromLine className="h-7 w-7" />}
             title={
-              tab === "pending"
-                ? "No pending withdrawals"
-                : "No withdrawal history"
+              search
+                ? "No matching withdrawals"
+                : tab === "pending"
+                  ? "No pending withdrawals"
+                  : "No withdrawal history"
             }
-            hint="Withdrawal requests will appear here."
+            hint={
+              search
+                ? "Try a different name, mobile number or account."
+                : "Withdrawal requests will appear here."
+            }
           />
         </Card>
       ) : (
-        <div className="space-y-3">
+        <motion.div
+          key={`${tab}-${page}-${search}`}
+          variants={listVariants}
+          initial="hidden"
+          animate="show"
+          className="space-y-3"
+        >
           {withdrawals.map((w) => {
             const on = open === w.id;
+            const isUpi = w.method === "upi";
+            const MethodIcon = isUpi ? Smartphone : Landmark;
 
             return (
-              <Card key={w.id} className="overflow-hidden">
-                <button
-                  onClick={() => setOpen(on ? null : w.id)}
-                  aria-expanded={on}
-                  className="flex w-full items-center gap-3 p-4 text-left"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
-                      {w.user.name}
-                    </p>
-
-                    <p className="text-xs text-muted">
-                      +91 {w.user.mobile} ·{" "}
-                      {w.method === "upi" ? "UPI" : "Bank transfer"} ·{" "}
-                      {formatDateTime(w.created_at)}
-                    </p>
-                  </div>
-
-                  <span className="text-xl font-bold tabular-nums">
-                    {inr(Number(w.amount), false)}
-                  </span>
-
-                  <StatusBadge
-                    status={w.status}
-                    className="hidden sm:inline-flex"
-                  />
-
-                  <ChevronDown
-                    className={cn(
-                      "h-5 w-5 text-muted transition-transform",
-                      on && "rotate-180"
-                    )}
-                  />
-                </button>
-
-                <AnimatePresence initial={false}>
-                  {on && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="border-t border-border px-4 py-3">
-                        <Detail label="User" value={w.user.name} />
-                        <Detail label="Mobile" value={w.user.mobile} />
-                        <Detail label="Amount" value={String(w.amount)} />
-                        <Detail
-                          label="Payment method"
-                          value={w.method === "upi" ? "UPI" : "Bank transfer"}
-                        />
-
-                        {w.method === "upi" ? (
-                          <Detail
-                            label="UPI ID"
-                            value={w.upi_id || ""}
-                          />
-                        ) : (
-                          <>
-                            <Detail
-                              label="Account holder"
-                              value={w.account_holder_name || ""}
-                            />
-                            <Detail
-                              label="Bank name"
-                              value={w.bank_name || ""}
-                            />
-                            <Detail
-                              label="Account number"
-                              value={w.account_number || ""}
-                            />
-                            <Detail
-                              label="IFSC"
-                              value={w.ifsc_code || ""}
-                            />
-                          </>
-                        )}
-
-                        <Detail
-                          label="Requested at"
-                          value={formatDateTime(w.created_at)}
-                        />
-
-                        {w.processed_at && (
-                          <Detail
-                            label="Processed at"
-                            value={formatDateTime(w.processed_at)}
-                          />
-                        )}
-
-                        {w.processed_by_name && (
-                          <Detail
-                            label="Processed by"
-                            value={w.processed_by_name}
-                          />
-                        )}
-
-                        {w.admin_note && (
-                          <div className="mt-3 rounded-lg bg-muted/10 p-3">
-                            <p className="text-xs text-muted">Admin note</p>
-                            <p className="mt-1 text-sm">{w.admin_note}</p>
-                          </div>
-                        )}
-
-                        {w.status === "pending" && (
-                          <div className="mt-4 flex gap-2">
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setPaidNote("");
-                                setPaid(w);
-                              }}
-                            >
-                              Mark as paid
-                            </Button>
-
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              onClick={() => {
-                                setRejectNote("");
-                                setRej(w);
-                              }}
-                            >
-                              Reject
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
+              <motion.div key={w.id} variants={itemVariants}>
+                <Card
+                  className={cn(
+                    "overflow-hidden p-0 transition-shadow",
+                    on ? "shadow-md ring-1 ring-primary/30" : "hover:shadow-md"
                   )}
-                </AnimatePresence>
-              </Card>
+                >
+                  <div className="flex">
+                    <span className={cn("w-1 shrink-0", STRIPE[w.status] ?? "bg-border")} />
+
+                    <div className="min-w-0 flex-1">
+                      <button
+                        onClick={() => setOpen(on ? null : w.id)}
+                        aria-expanded={on}
+                        className="flex w-full items-center gap-3 p-4 text-left"
+                      >
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-info/10 text-info">
+                          <MethodIcon className="h-5 w-5" />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold">{w.user.name}</p>
+                          <p className="truncate text-xs text-muted">
+                            +91 {w.user.mobile} · {isUpi ? "UPI" : "Bank transfer"}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted">
+                            <Clock className="h-3 w-3" />
+                            {formatDateTime(w.created_at)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-1.5">
+                          <span className="text-xl font-bold tabular-nums">
+                            {inr(Number(w.amount), false)}
+                          </span>
+                          <StatusBadge status={w.status} />
+                        </div>
+
+                        <ChevronDown
+                          className={cn(
+                            "h-5 w-5 shrink-0 text-muted transition-transform duration-300",
+                            on && "rotate-180 text-primary"
+                          )}
+                        />
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {on && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="overflow-hidden"
+                          >
+                            <div className="space-y-3 border-t border-border p-4">
+                              <div className="grid gap-3 md:grid-cols-2">
+                                <Section title="Payment details">
+                                  {isUpi ? (
+                                    <Detail label="UPI ID" value={w.upi_id || ""} />
+                                  ) : (
+                                    <>
+                                      <Detail label="Account holder" value={w.account_holder_name || ""} />
+                                      <Detail label="Bank name" value={w.bank_name || ""} />
+                                      <Detail label="Account number" value={w.account_number || ""} />
+                                      <Detail label="IFSC" value={w.ifsc_code || ""} />
+                                    </>
+                                  )}
+                                  <Detail label="Amount" value={String(w.amount)} />
+                                </Section>
+
+                                <Section title="Request">
+                                  <Detail label="User" value={w.user.name} />
+                                  <Detail label="Mobile" value={w.user.mobile} />
+                                  <Detail label="Requested at" value={formatDateTime(w.created_at)} />
+                                  {w.processed_at && (
+                                    <Detail label="Processed at" value={formatDateTime(w.processed_at)} />
+                                  )}
+                                  {w.processed_by_name && (
+                                    <Detail label="Processed by" value={w.processed_by_name} />
+                                  )}
+                                </Section>
+                              </div>
+
+                              {w.admin_note && (
+                                <div className="rounded-xl border border-border bg-surface p-3">
+                                  <p className="text-xs text-muted">Admin note</p>
+                                  <p className="mt-1 text-sm">{w.admin_note}</p>
+                                </div>
+                              )}
+
+                              {w.status === "pending" && (
+                                <div className="flex gap-2 pt-1">
+                                  <Button
+                                    size="sm"
+                                    className="flex-1 sm:flex-none"
+                                    onClick={() => {
+                                      setPaidNote("");
+                                      setPaid(w);
+                                    }}
+                                  >
+                                    Mark as paid
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="danger"
+                                    className="flex-1 sm:flex-none"
+                                    onClick={() => {
+                                      setRejectNote("");
+                                      setRej(w);
+                                    }}
+                                  >
+                                    Reject
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </Card>
+              </motion.div>
             );
           })}
-        </div>
+        </motion.div>
       )}
 
       {/* Pagination */}
-      {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
+      {!listLoading && !fetchError && total > PAGE_SIZE && (
+        <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted">
-            Page {page} of {totalPages} · {total} requests
+            Page <span className="font-semibold text-foreground">{page}</span> of {totalPages} · {total} requests
           </p>
 
           <div className="flex gap-2">
@@ -420,17 +440,22 @@ export default function AdminWithdrawals() {
               variant="outline"
               size="sm"
               disabled={page <= 1}
-              onClick={() => setPage((prev) => prev - 1)}
+              onClick={() => {
+                setOpen(null);
+                setPage((prev) => prev - 1);
+              }}
             >
               <ChevronLeft className="h-4 w-4" />
               Previous
             </Button>
-
             <Button
               variant="outline"
               size="sm"
               disabled={page >= totalPages}
-              onClick={() => setPage((prev) => prev + 1)}
+              onClick={() => {
+                setOpen(null);
+                setPage((prev) => prev + 1);
+              }}
             >
               Next
               <ChevronRight className="h-4 w-4" />
@@ -442,7 +467,9 @@ export default function AdminWithdrawals() {
       {/* Mark as paid modal */}
       <Modal
         open={!!paid}
-        onClose={() => setPaid(null)}
+        onClose={() => {
+          if (!paidLoading) setPaid(null);
+        }}
         title="Mark withdrawal as paid"
         description={
           paid
@@ -459,7 +486,6 @@ export default function AdminWithdrawals() {
             >
               Cancel
             </Button>
-
             <Button
               className="flex-1"
               onClick={handlePaid}
@@ -481,7 +507,9 @@ export default function AdminWithdrawals() {
       {/* Reject modal */}
       <Modal
         open={!!rej}
-        onClose={() => setRej(null)}
+        onClose={() => {
+          if (!rejectLoading) setRej(null);
+        }}
         title="Reject withdrawal?"
         description="The withdrawal amount will be returned to the user's wallet."
         footer={
@@ -494,7 +522,6 @@ export default function AdminWithdrawals() {
             >
               Cancel
             </Button>
-
             <Button
               variant="dangerSolid"
               className="flex-1"
