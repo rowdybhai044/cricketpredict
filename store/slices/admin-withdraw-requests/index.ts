@@ -2,8 +2,9 @@
 import { GetWithdrawRequestsResponse } from "../../../types/matches/responses";
 import sliceCreator from "..";
 import { ADMIN_WITHDRAW_REQUESTS } from "@/constants";
+import { GetWithdrawRequestsPayload } from "@/types/matches/payloads";
 
-const getWithdrawRequestsSlice = sliceCreator<undefined, GetWithdrawRequestsResponse>(
+const getWithdrawRequestsSlice = sliceCreator<GetWithdrawRequestsPayload, GetWithdrawRequestsResponse>(
   "getWithdrawRequestsAction",
   ADMIN_WITHDRAW_REQUESTS,
   "get"

@@ -223,6 +223,7 @@ export interface AdminWithdraw {
     id: number;
     user: UserData;
     amount: string;
+    method: string;
     upi_id: string;
     bank_name: string;
     account_number: string;
@@ -231,7 +232,7 @@ export interface AdminWithdraw {
     status: string;
     admin_note: string;
     processed_by: string;
-    processed_by_name: number;
+    processed_by_name: string;
     created_at: string;
     processed_at: string;
 }

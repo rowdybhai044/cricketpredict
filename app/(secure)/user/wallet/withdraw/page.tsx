@@ -107,20 +107,17 @@ export default function Withdraw() {
       }
     );
 
-    const withdrawnAmount = Number(
-      withdrawSuccessData.withdrawal.amount
-    );
+    // Use the balance returned by the backend
+    const newBalance = Number(withdrawSuccessData.new_balance);
 
-    setWallet((previousBalance) => {
-      const newBalance = Math.max(0, previousBalance - withdrawnAmount);
+    // Update local state
+    setWallet(newBalance);
 
-      localStorage.setItem("wallet", String(newBalance));
+    // Update localStorage
+    localStorage.setItem("wallet", String(newBalance));
 
-      // Notify header that wallet balance has changed
-      window.dispatchEvent(new Event("walletUpdated"));
-
-      return newBalance;
-    });
+    // Notify WalletChip
+    window.dispatchEvent(new Event("walletUpdated"));
 
     setConfirm(false);
     setAmount("");

@@ -90,18 +90,29 @@ export interface MakeWithdrawPayload {
     account_holder_name?: string;
 }
 
+export interface GetDepositRequestsPayload {
+    endPoint: string
+}
+
 export interface DepositApprovePayload {
     endPoint: string;
 }
 
 export interface DepositRejectPayload {
     endPoint: string;
+    admin_note?: string;
+}
+
+export interface GetWithdrawRequestsPayload {
+    endPoint: string
 }
 
 export interface WithdrawPaidPayload {
     endPoint: string;
+    admin_note?: string;
 }
 
 export interface WithdrawRejectPayload {
     endPoint: string;
+    admin_note?: string;
 }
