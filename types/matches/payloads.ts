@@ -89,3 +89,19 @@ export interface MakeWithdrawPayload {
     ifsc_code?: string;
     account_holder_name?: string;
 }
+
+export interface DepositApprovePayload {
+    endPoint: string;
+}
+
+export interface DepositRejectPayload {
+    endPoint: string;
+}
+
+export interface WithdrawPaidPayload {
+    endPoint: string;
+}
+
+export interface WithdrawRejectPayload {
+    endPoint: string;
+}

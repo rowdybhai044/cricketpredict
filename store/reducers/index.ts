@@ -18,10 +18,16 @@ import placeBetReducer from "../slices/user-place-bet";
 import betsByMatchReducer from "../slices/match-bets";
 import transactionsReducer from "../slices/user-transactions";
 import makeDepositReducer from "../slices/user-make-deposit";
-import makeWithdrawReducer from "../slices/user-my-withdrawals";
+import makeWithdrawReducer from "../slices/user-make-withdrawals";
 import getQRReducer from "../slices/user-get-qr";
 import cancelMatchReducer from "../slices/match-cancel";
 import refundMatchBetsReducer from "../slices/match-refund-bets";
+import depositApproveReducer from "../slices/admin-deposit-approve";
+import depositRejectReducer from "../slices/admin-deposit-reject";
+import getDepositRequestsReducer from "../slices/admin-deposit-requests";
+import getWithdrawRequestsReducer from "../slices/admin-withdraw-requests";
+import withdrawPaidReducer from "../slices/admin-withdraw-paid";
+import withdrawRejectReducer from "../slices/admin-withdraw-reject";
 
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
@@ -33,6 +39,8 @@ const rootReducer = combineReducers({
   transactionsReducer, makeDepositReducer, makeWithdrawReducer,
   getQRReducer,
   cancelMatchReducer, refundMatchBetsReducer,
+  getDepositRequestsReducer, depositApproveReducer, depositRejectReducer,
+  getWithdrawRequestsReducer, withdrawPaidReducer, withdrawRejectReducer,
 });
 
 export default rootReducer;

@@ -40,3 +40,10 @@ export const QR_IMAGE = "/api/payments/qr/";
 
 export const CANCEL_MATCH = "/api/matches/";
 export const REFUND_MATCH_BETS = "/api/matches/";
+
+export const ADMIN_DEPOSIT_REQUESTS = "/api/payments/deposits/";
+export const ADMIN_DEPOSIT_APPROVE = "/api/payments/deposits/";
+export const ADMIN_DEPOSIT_REJECT = "/api/payments/deposits/";
+export const ADMIN_WITHDRAW_REQUESTS = "/api/payments/withdrawals/";
+export const ADMIN_WITHDRAW_PAID = "/api/payments/withdrawals/";
+export const ADMIN_WITHDRAW_REJECT = "/api/payments/withdrawals/";

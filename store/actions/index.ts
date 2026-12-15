@@ -16,10 +16,16 @@ import { placeBetAction, clearPlaceBetAction } from "../slices/user-place-bet";
 import { betsByMatchAction, clearBetsByMatchAction } from "../slices/match-bets";
 import { transactionsAction, clearTransactionsAction } from "../slices/user-transactions";
 import { makeDepositAction, clearMakeDepositAction } from "../slices/user-make-deposit";
-import { makeWithdrawAction, clearMakeWithdrawAction } from "../slices/user-my-withdrawals";
+import { makeWithdrawAction, clearMakeWithdrawAction } from "../slices/user-make-withdrawals";
 import { getQRAction, clearGetQRAction } from "../slices/user-get-qr";
 import { cancelMatchAction, clearCancelMatchAction } from "../slices/match-cancel";
 import { refundMatchBetsAction, clearRefundMatchBetsAction } from "../slices/match-refund-bets";
+import { depositApproveAction, clearDepositApproveAction } from "../slices/admin-deposit-approve";
+import { depositRejectAction, clearDepositRejectAction } from "../slices/admin-deposit-reject";
+import { getDepositRequestsAction, clearGetDepositRequestsAction } from "../slices/admin-deposit-requests";
+import { getWithdrawRequestsAction, clearGetWithdrawRequestsAction } from "../slices/admin-withdraw-requests";
+import { withdrawPaidAction, clearWithdrawPaidAction } from "../slices/admin-withdraw-paid";
+import { withdrawRejectAction, clearWithdrawRejectAction } from "../slices/admin-withdraw-reject";
 
 export {
   loginPasswordAction, clearLoginPasswordAction,
@@ -44,5 +50,10 @@ export {
   getQRAction, clearGetQRAction,
   cancelMatchAction, clearCancelMatchAction,
   refundMatchBetsAction, clearRefundMatchBetsAction,
-
+  depositApproveAction, clearDepositApproveAction,
+  depositRejectAction, clearDepositRejectAction,
+  getDepositRequestsAction, clearGetDepositRequestsAction,
+  withdrawPaidAction, clearWithdrawPaidAction,
+  withdrawRejectAction, clearWithdrawRejectAction,
+  getWithdrawRequestsAction, clearGetWithdrawRequestsAction,
 }

@@ -198,3 +198,82 @@ export interface GetQRResponse {
         upi_id: string;
     }
 }
+
+export interface UserData {
+    id: number;
+    name: string;
+    mobile: string;
+}
+
+export interface AdminDeposit {
+    id: number;
+    user: UserData;
+    amount: string;
+    utr: string;
+    screenshot: string | null;
+    status: string;
+    admin_note: string;
+    processed_by: string;
+    processed_by_name: number;
+    created_at: string;
+    processed_at: string;
+}
+
+export interface AdminWithdraw {
+    id: number;
+    user: UserData;
+    amount: string;
+    upi_id: string;
+    bank_name: string;
+    account_number: string;
+    ifsc_code: string;
+    account_holder_name: string;
+    status: string;
+    admin_note: string;
+    processed_by: string;
+    processed_by_name: number;
+    created_at: string;
+    processed_at: string;
+}
+
+export interface GetDepositRequestsResponse {
+    success: boolean;
+    count: number;
+    next: number | null;
+    previous: number | null;
+    results: AdminDeposit[]
+}
+
+export interface DepositApproveResponse {
+    success: boolean;
+    message: string;
+    deposit: AdminDeposit;
+    new_balance: string;
+}
+
+export interface DepositRejectResponse {
+    success: boolean;
+    message: string;
+    deposit: AdminDeposit;
+}
+
+export interface GetWithdrawRequestsResponse {
+    success: boolean;
+    count: number;
+    next: number | null;
+    previous: number | null;
+    results: AdminWithdraw[]
+}
+
+export interface WithdrawPaidResponse {
+    success: boolean;
+    message: string;
+    withdrawal: AdminWithdraw;
+}
+
+export interface WithdrawRejectResponse {
+    success: boolean;
+    message: string;
+    withdrawal: AdminWithdraw;
+    new_balance: string;
+}

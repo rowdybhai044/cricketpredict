@@ -544,7 +544,7 @@ export default function AdminMatchDetailsPage() {
               <CalendarDays className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted">Match starts</p>
+              <p className="text-xs text-muted">Toss Time</p>
               <p className="text-sm font-semibold">{formatDateTime(match.start_time)}</p>
             </div>
           </div>
@@ -566,7 +566,7 @@ export default function AdminMatchDetailsPage() {
               <Trophy className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted">Match winner</p>
+              <p className="text-xs text-muted">Toss winner</p>
               <p className="text-sm font-bold">
                 {match.winner === "option_a"
                   ? match.option_a
