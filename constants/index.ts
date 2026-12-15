@@ -47,3 +47,8 @@ export const ADMIN_DEPOSIT_REJECT = "/api/payments/deposits/";
 export const ADMIN_WITHDRAW_REQUESTS = "/api/payments/withdrawals/";
 export const ADMIN_WITHDRAW_PAID = "/api/payments/withdrawals/";
 export const ADMIN_WITHDRAW_REJECT = "/api/payments/withdrawals/";
+
+export const ADMIN_GET_QR = "/api/payments/qr/admin/";
+export const ACTIVATE_QR = "/api/payments/qr/admin/";
+export const CREATE_QR = "/api/payments/qr/admin/create/";
+export const DELETE_QR = "/api/payments/qr/admin/";

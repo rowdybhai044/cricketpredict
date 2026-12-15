@@ -116,3 +116,11 @@ export interface WithdrawRejectPayload {
     endPoint: string;
     admin_note?: string;
 }
+
+export interface ActivateQRPayload {
+    endPoint: string;
+}
+
+export interface DeleteQRPayload {
+    endPoint: string;
+}

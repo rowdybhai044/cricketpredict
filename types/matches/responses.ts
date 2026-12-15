@@ -278,3 +278,36 @@ export interface WithdrawRejectResponse {
     withdrawal: AdminWithdraw;
     new_balance: string;
 }
+
+export interface QRData {
+    id: number;
+    title: string;
+    qr_image: string;
+    upi_id: string;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface AdminGetQRResponse {
+    success: boolean;
+    count: number;
+    results: QRData[];
+}
+
+export interface ActivateQRResponse {
+    success: boolean;
+    message: string;
+    results: QRData;
+}
+
+export interface CreateQRResponse {
+    success: boolean;
+    message: string;
+    results: QRData;
+}
+
+export interface DeleteQRResponse {
+    success: boolean;
+    message: string;
+}

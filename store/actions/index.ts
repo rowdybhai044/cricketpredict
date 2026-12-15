@@ -26,6 +26,10 @@ import { getDepositRequestsAction, clearGetDepositRequestsAction } from "../slic
 import { getWithdrawRequestsAction, clearGetWithdrawRequestsAction } from "../slices/admin-withdraw-requests";
 import { withdrawPaidAction, clearWithdrawPaidAction } from "../slices/admin-withdraw-paid";
 import { withdrawRejectAction, clearWithdrawRejectAction } from "../slices/admin-withdraw-reject";
+import { createQRAction, clearCreateQRAction } from "../slices/admin-qr-create";
+import { deleteQRAction, clearDeleteQRAction } from "../slices/admin-qr-delete";
+import { activateQRAction, clearActivateQRAction } from "../slices/admin-qr-activate";
+import { adminGetQRAction, clearAdminGetQRAction } from "../slices/admin-get-qr";
 
 export {
   loginPasswordAction, clearLoginPasswordAction,
@@ -56,4 +60,8 @@ export {
   withdrawPaidAction, clearWithdrawPaidAction,
   withdrawRejectAction, clearWithdrawRejectAction,
   getWithdrawRequestsAction, clearGetWithdrawRequestsAction,
+  createQRAction, clearCreateQRAction,
+  deleteQRAction, clearDeleteQRAction,
+  activateQRAction, clearActivateQRAction,
+  adminGetQRAction, clearAdminGetQRAction,
 }
