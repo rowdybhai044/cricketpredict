@@ -1,3 +1,14 @@
+export interface UserData {
+  id: number;
+  mobile: string;
+  name: string;
+  date_of_birth: string | null;
+  role: "user" | "admin";
+  wallet_balance: string;
+  is_superuser: boolean;
+  date_joined: string;
+}
+
 export interface LoginData {
   success: boolean;
   message: string;
@@ -5,15 +16,7 @@ export interface LoginData {
     refresh: string;
     access: string;
   };
-  user: {
-    id: number;
-    mobile: string;
-    name: string;
-    date_of_birth: string;
-    role: string;
-    wallet_balance: string;
-    date_joined: string;
-  }
+  user: UserData;
 }
 
 export type LoginPasswordResponse = LoginData;
@@ -52,13 +55,48 @@ export interface ForgotPasswordResetResponse {
 
 export interface ProfileResponse {
   success: boolean;
-  user: {
-    id: number;
-    mobile: string;
-    name: string;
-    date_of_birth: string | null;
-    role: string;
-    wallet_balance: string;
-    date_joined: string;
-  };
+  user: UserData;
+}
+
+
+// User/Admin list item
+export interface AdminUser extends UserData {
+  is_active: boolean;
+}
+
+// User/Admin detail
+export interface AdminUserDetail extends AdminUser {
+  is_staff: boolean;
+}
+
+export interface GetAllUsersResponse {
+  success: boolean;
+  message: string;
+  count: number
+  next: string | null;
+  previous: string | null;
+  results: AdminUser[];
+}
+
+export interface GetUserByIDResponse {
+  success: boolean;
+  data: AdminUserDetail;
+}
+
+export interface AdminUserStatusResponse {
+  success: boolean;
+  message: string;
+  data: AdminUserDetail;
+}
+
+export interface AdminCreateResponse {
+  success: boolean;
+  message: string;
+  data: AdminUserDetail;
+}
+
+export interface AdminUpdateResponse {
+  success: boolean;
+  message: string;
+  data: AdminUserDetail;
 }

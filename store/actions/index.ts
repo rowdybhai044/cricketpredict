@@ -31,6 +31,13 @@ import { deleteQRAction, clearDeleteQRAction } from "../slices/admin-qr-delete";
 import { activateQRAction, clearActivateQRAction } from "../slices/admin-qr-activate";
 import { adminGetQRAction, clearAdminGetQRAction } from "../slices/admin-get-qr";
 
+// Users
+import { getAllUsersAction, clearGetAllUsersAction } from "../slices/admin-get-all-users";
+import { getUserByIDAction, clearGetUserByIDAction } from "../slices/admin-get-user-by-id";
+import { updateAdminAction, clearUpdateAdminAction } from "../slices/admin-update";
+import { createAdminAction, clearCreateAdminAction } from "../slices/admin-create";
+import { userStatusAction, clearUserStatusAction } from "../slices/admin-user-status";
+
 export {
   loginPasswordAction, clearLoginPasswordAction,
   loginSendOTPAction, clearLoginSendOTPAction,
@@ -64,4 +71,10 @@ export {
   deleteQRAction, clearDeleteQRAction,
   activateQRAction, clearActivateQRAction,
   adminGetQRAction, clearAdminGetQRAction,
+
+  getAllUsersAction, clearGetAllUsersAction,
+  getUserByIDAction, clearGetUserByIDAction,
+  updateAdminAction, clearUpdateAdminAction,
+  createAdminAction, clearCreateAdminAction,
+  userStatusAction, clearUserStatusAction,
 }

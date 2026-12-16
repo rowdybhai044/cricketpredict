@@ -52,3 +52,12 @@ export const ADMIN_GET_QR = "/api/payments/qr/admin/";
 export const ACTIVATE_QR = "/api/payments/qr/admin/";
 export const CREATE_QR = "/api/payments/qr/admin/create/";
 export const DELETE_QR = "/api/payments/qr/admin/";
+
+// Admin - User & Admin Management
+export const ADMIN_ALL_USERS = "/api/auth/admin/";
+export const ADMIN_USER_BY_ID = "/api/auth/admin/";
+export const ADMIN_USER_STATUS = "/api/auth/admin/";
+
+// Admin Management (Super Admin only)
+export const ADMIN_CREATE = "/api/auth/admin/admins/";
+export const ADMIN_UPDATE = "/api/auth/admin/admins/";

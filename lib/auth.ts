@@ -2,6 +2,10 @@ export function saveAuth(data: any) {
     const user = data?.user;
     localStorage.setItem("token", data?.tokens?.access);
     localStorage.setItem("role", user?.role);
+    localStorage.setItem(
+        "isSuperAdmin",
+        String(user?.is_superuser ?? false)
+    );
     localStorage.setItem("userId", String(user?.id));
     localStorage.setItem("name", user?.name);
     localStorage.setItem("mobile", user?.mobile);
@@ -12,8 +16,10 @@ export function saveAuth(data: any) {
 const AUTH_KEYS = [
     "token",
     "role",
+    "isSuperAdmin",
     "userId",
     "name",
+    "mobile",
     "dob",
     "wallet",
     "date_joined",

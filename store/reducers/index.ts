@@ -33,6 +33,13 @@ import deleteQRReducer from "../slices/admin-qr-delete";
 import activateQRReducer from "../slices/admin-qr-activate";
 import adminGetQRReducer from "../slices/admin-get-qr";
 
+// Users
+import getAllUsersReducer from "../slices/admin-get-all-users";
+import getUserByIDReducer from "../slices/admin-get-user-by-id";
+import updateAdminReducer from "../slices/admin-update";
+import createAdminReducer from "../slices/admin-create";
+import userStatusReducer from "../slices/admin-user-status";
+
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
   verifyOTPReducer, resendOTPReducer,
@@ -46,6 +53,8 @@ const rootReducer = combineReducers({
   getDepositRequestsReducer, depositApproveReducer, depositRejectReducer,
   getWithdrawRequestsReducer, withdrawPaidReducer, withdrawRejectReducer,
   createQRReducer, deleteQRReducer, activateQRReducer, adminGetQRReducer,
+  getAllUsersReducer, getUserByIDReducer,
+  createAdminReducer, updateAdminReducer, userStatusReducer,
 });
 
 export default rootReducer;

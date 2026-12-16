@@ -35,3 +35,58 @@ export interface ForgotPasswordResetPayload {
   new_password: string;
   confirm_new_password: string;
 }
+
+// Admin
+export interface GetAllUsersPayload {
+  endPoint?: string;
+}
+
+export interface GetUserByIDPayload {
+  endPoint: string;
+}
+
+// Change normal user's active status
+export interface AdminUserStatusPayload {
+  endPoint: string;
+  is_active: boolean;
+}
+
+// Create regular admin
+export interface AdminCreatePayload {
+  name: string;
+  mobile: string;
+  date_of_birth?: string | null;
+  password: string;
+  confirm_password: string;
+}
+
+// Update regular admin
+export interface AdminUpdatePayload {
+  name?: string;
+  mobile?: string;
+  date_of_birth?: string | null;
+  password?: string;
+  confirm_password?: string;
+  is_active?: boolean;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
