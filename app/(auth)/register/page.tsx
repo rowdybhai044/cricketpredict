@@ -1,13 +1,16 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+
+import { clearSignUpSendOTPAction, signUpSendOTPAction } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { signUpSendOTPAction, clearSignUpSendOTPAction } from "@/store/actions";
 
 export default function Register() {
   const router = useRouter();
@@ -28,10 +31,19 @@ export default function Register() {
   const maxDob = useMemo(() => {
     const d = new Date();
     d.setFullYear(d.getFullYear() - 18);
-    return d.toISOString().split("T")[0];
+
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
   }, []);
 
   const validMobile = /^[6-9]\d{9}$/.test(mobile);
+
+  useEffect(() => {
+    dispatch(clearSignUpSendOTPAction());
+  }, [dispatch]);
 
   useEffect(() => {
     if (!successData) return;
@@ -63,6 +75,8 @@ export default function Register() {
       confirm_password: confirmPassword,
       mobile,
     };
+
+    dispatch(clearSignUpSendOTPAction());
 
     dispatch(signUpSendOTPAction(payload));
   };

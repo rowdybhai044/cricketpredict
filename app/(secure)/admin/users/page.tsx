@@ -1,52 +1,53 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import {
-  Search,
-  Users as UsersIcon,
-  RefreshCw,
-  ShieldCheck,
-  UserRound,
-  Wallet,
   CalendarDays,
-  Phone,
   CheckCircle2,
-  XCircle,
   ChevronLeft,
   ChevronRight,
-  Plus,
   Pencil,
+  Phone,
+  Plus,
+  RefreshCw,
   Save,
+  Search,
+  ShieldCheck,
+  UserRound,
+  Users as UsersIcon,
+  Wallet,
+  XCircle,
 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  getAllUsersAction,
+  clearCreateAdminAction,
   clearGetAllUsersAction,
-  getUserByIDAction,
   clearGetUserByIDAction,
-  userStatusAction,
+  clearUpdateAdminAction,
   clearUserStatusAction,
   createAdminAction,
-  clearCreateAdminAction,
+  getAllUsersAction,
+  getUserByIDAction,
   updateAdminAction,
-  clearUpdateAdminAction,
+  userStatusAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-import { formatDateTime, inr } from "@/lib/utils";
+import {
+  ListSkeleton,
+  PageHeader,
+  errMsg,
+} from "@/components/admin/shared";
+import { EmptyState } from "@/components/empty-state";
+import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { EmptyState } from "@/components/empty-state";
-import {
-  PageHeader,
-  ListSkeleton,
-  errMsg,
-} from "@/components/admin/shared";
+import { Admin_Role, RoleType, User_Role } from "@/constants";
+import { formatDateTime, inr } from "@/lib/utils";
 
 interface AdminUser {
   id: number;
@@ -106,7 +107,7 @@ export default function AdminUsers() {
   const dispatch = useAppDispatch();
 
   const [search, setSearch] = useState("");
-  const [role, setRole] = useState<"all" | "user" | "admin">("all");
+  const [role, setRole] = useState<"all" | RoleType>("all");
   const [activeFilter, setActiveFilter] = useState<
     "all" | "true" | "false"
   >("all");
@@ -384,7 +385,7 @@ export default function AdminUsers() {
   const openEditForm = (admin: AdminUserDetail) => {
     if (!isSuperAdmin) return;
 
-    if (admin.role !== "admin" || admin.is_superuser) {
+    if (admin.role !== Admin_Role || admin.is_superuser) {
       toast.error("Only regular admin accounts can be edited.");
       return;
     }
@@ -569,8 +570,8 @@ export default function AdminUsers() {
             className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
           >
             <option value="all">All roles</option>
-            <option value="user">Users</option>
-            <option value="admin">Admins</option>
+            <option value={User_Role}>Users</option>
+            <option value={Admin_Role}>Admins</option>
           </select>
 
           <select
@@ -628,7 +629,7 @@ export default function AdminUsers() {
                     {user.name || "Unnamed user"}
                   </p>
 
-                  {user.role === "admin" && (
+                  {user.role === Admin_Role && (
                     <StatusBadge status="admin" />
                   )}
 
@@ -804,7 +805,7 @@ export default function AdminUsers() {
                   </p>
                 ) : (
                   <>
-                    {detail.role === "admin" && (
+                    {detail.role === Admin_Role && (
                       <Button
                         variant="outline"
                         className="w-full"

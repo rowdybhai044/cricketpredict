@@ -1,21 +1,24 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { OtpInput } from "@/components/otp-input";
+
 import { maskMobile } from "@/lib/utils";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { OtpInput } from "@/components/otp-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
 import {
-  forgotPasswordSendOTPAction,
-  clearForgotPasswordSendOTPAction,
-  forgotPasswordResetAction,
   clearForgotPasswordResetAction,
-  resendOTPAction,
+  clearForgotPasswordSendOTPAction,
   clearResendOTPAction,
+  forgotPasswordResetAction,
+  forgotPasswordSendOTPAction,
+  resendOTPAction,
 } from "@/store/actions";
 
 const RESEND_SECONDS = 30;
@@ -110,12 +113,14 @@ function ForgotPasswordInner() {
     if (!validMobile) return setError("Please enter a valid 10-digit mobile number.");
     if (busy) return;
     setError("");
+    dispatch(clearForgotPasswordSendOTPAction());
     dispatch(forgotPasswordSendOTPAction({ mobile }));
   };
 
   const resendOTP = () => {
     if (busy || t > 0) return;
     setError("");
+    clearResendOTPAction();
     dispatch(resendOTPAction({ mobile, action: "forgot_password" }));
   };
 
@@ -125,6 +130,7 @@ function ForgotPasswordInner() {
     if (password !== confirm) return setError("Passwords do not match.");
     if (busy) return;
     setError("");
+    clearForgotPasswordResetAction();
     dispatch(
       forgotPasswordResetAction({
         mobile,

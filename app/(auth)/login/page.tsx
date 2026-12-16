@@ -1,17 +1,21 @@
 "use client";
-import { useEffect, useState } from "react";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
 import {
-  loginSendOTPAction,
+  clearLoginPasswordAction,
   clearLoginSendOTPAction,
   loginPasswordAction,
-  clearLoginPasswordAction,
+  loginSendOTPAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Admin_Role, User_Role } from "@/constants";
 import { saveAuth } from "@/lib/auth";
 
 type Mode = "otp" | "password";
@@ -43,6 +47,11 @@ export default function Login() {
 
   const loading = sendOTPLoading || pwLoading;
 
+  useEffect(() => {
+    dispatch(clearLoginPasswordAction());
+    dispatch(clearLoginSendOTPAction());
+  }, [dispatch]);
+
   // OTP success
   useEffect(() => {
     if (!sendOTPSuccessData) return;
@@ -55,21 +64,23 @@ export default function Login() {
   useEffect(() => {
     if (!pwSuccessData) return;
 
-    saveAuth(pwSuccessData);
-    toast.success("Logged in");
+    const role = pwSuccessData?.user?.role;
 
-    const role = pwSuccessData?.user?.role
-
-    if (role === "user") {
+    if (role === User_Role) {
+      saveAuth(pwSuccessData);
+      toast.success("Logged in");
       router.replace("/user/matches");
-    } else if (role === "admin") {
-      // Temporary: Admin dashboard will be implemented later
+    } else if (role === Admin_Role) {
+      saveAuth(pwSuccessData);
+      toast.success("Logged in");
       router.replace("/admin");
     } else {
       toast.error("Invalid user role.");
       router.replace("/login");
     }
+
     dispatch(clearLoginPasswordAction());
+
   }, [pwSuccessData, dispatch, router]);
 
   // Errors
@@ -104,12 +115,16 @@ export default function Login() {
     setError("");
 
     if (mode === "otp") {
+      dispatch(clearLoginSendOTPAction());
       dispatch(loginSendOTPAction({ mobile }));
     } else {
       if (!password) {
         setError("Please enter your password.");
         return;
       }
+
+      dispatch(clearLoginPasswordAction());
+
       dispatch(loginPasswordAction({ mobile, password }));
     }
   };

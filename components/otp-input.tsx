@@ -1,6 +1,6 @@
 "use client";
 import { useRef } from "react";
-import type { ClipboardEvent, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 
 type Props = {
   value: string;
@@ -25,16 +25,8 @@ export function OtpInput({ value, onChange, disabled, length = 6 }: Props) {
     if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
   };
 
-  const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
-    if (!pasted) return;
-    e.preventDefault();
-    onChange(pasted);
-    refs.current[Math.min(pasted.length, length - 1)]?.focus();
-  };
-
   return (
-    <div className="flex justify-between gap-2" onPaste={onPaste}>
+    <div className="flex justify-between gap-2">
       {digits.map((d, i) => (
         <input
           key={i}
@@ -43,7 +35,7 @@ export function OtpInput({ value, onChange, disabled, length = 6 }: Props) {
           }}
           value={d}
           inputMode="numeric"
-          autoComplete={i === 0 ? "one-time-code" : "off"}
+          autoComplete="off"
           aria-label={`Digit ${i + 1}`}
           disabled={disabled}
           onChange={(e) => update(i, e.target.value)}

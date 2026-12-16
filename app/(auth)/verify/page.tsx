@@ -1,22 +1,24 @@
 
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import type { KeyboardEvent, ClipboardEvent } from "react";
 import { ArrowLeft } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type { ClipboardEvent, KeyboardEvent } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { maskMobile } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  verifyOTPAction,
+  clearResendOTPAction,
   clearVerifyOTPAction,
   resendOTPAction,
-  clearResendOTPAction,
+  verifyOTPAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { Button } from "@/components/ui/button";
+import { Admin_Role, User_Role } from "@/constants";
 import { saveAuth } from "@/lib/auth";
+import { maskMobile } from "@/lib/utils";
 
 function VerifyInner() {
   const dispatch = useAppDispatch();
@@ -29,12 +31,14 @@ function VerifyInner() {
 
   const type = searchParams.get("t");
 
-  const authType: AuthType =
+  const authType: AuthType | null =
     type === "signup" || type === "register"
       ? "signup"
       : type === "forgot_password"
         ? "forgot_password"
-        : "login";
+        : type === "login"
+          ? "login"
+          : null;
 
   const {
     loading: resendLoading,
@@ -58,12 +62,17 @@ function VerifyInner() {
 
   const code = digits.join("");
 
+  useEffect(() => {
+    dispatch(clearVerifyOTPAction());
+    dispatch(clearResendOTPAction());
+  }, [dispatch]);
+
   // Redirect if mobile number is missing
   useEffect(() => {
-    if (!mobile) {
+    if (!mobile || !authType) {
       router.replace("/login");
     }
-  }, [mobile, router]);
+  }, [mobile, authType, router]);
 
   // Timer
   useEffect(() => {
@@ -101,21 +110,22 @@ function VerifyInner() {
 
     // Login: save authentication
     if (authType === "login") {
-      saveAuth(verifyOTPSuccessData);
-
-      toast.success("Logged in successfully!");
-
       const role = verifyOTPSuccessData?.user?.role;
 
-      if (role === "user") {
+      if (role === User_Role) {
+        saveAuth(verifyOTPSuccessData);
+        toast.success("Logged in");
         router.replace("/user/matches");
-      } else if (role === "admin") {
-        // Temporary: admin dashboard will be implemented later
+      } else if (role === Admin_Role) {
+        saveAuth(verifyOTPSuccessData);
+        toast.success("Logged in");
         router.replace("/admin");
       } else {
         toast.error("Invalid user role.");
         router.replace("/login");
       }
+
+      dispatch(clearVerifyOTPAction());
     }
 
   }, [verifyOTPSuccessData, authType, mobile, dispatch, router]);
@@ -200,10 +210,14 @@ function VerifyInner() {
   };
 
   const resendOTP = () => {
+    if (!authType || !mobile) {
+      router.replace("/login");
+      return;
+    }
+
     if (resendLoading || t > 0) return;
 
     setError("");
-
     dispatch(clearResendOTPAction());
 
     dispatch(
@@ -216,8 +230,8 @@ function VerifyInner() {
 
   // Verify OTP API
   const verify = () => {
-    if (!mobile) {
-      setError("Mobile number is missing.");
+    if (!mobile || !authType) {
+      router.replace("/login");
       return;
     }
 
@@ -229,7 +243,6 @@ function VerifyInner() {
     if (verifyOTPLoading || resendLoading) return;
 
     setError("");
-
     dispatch(clearVerifyOTPAction());
 
     dispatch(
@@ -275,7 +288,7 @@ function VerifyInner() {
               }}
               value={digit}
               inputMode="numeric"
-              autoComplete={i === 0 ? "one-time-code" : "off"}
+              autoComplete="off"
               aria-label={`Digit ${i + 1}`}
               disabled={verifyOTPLoading || resendLoading}
               onChange={(e) => handleChange(i, e.target.value)}

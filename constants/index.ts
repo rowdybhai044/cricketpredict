@@ -12,6 +12,7 @@ export const ROLE = [
     { value: User_Role, label: "User" },
 ];
 
+// Auth
 export const LOGINPASSWORD = "/api/auth/login/password/"
 export const LOGINSENDOTP = "/api/auth/login/send-otp/";
 export const VERIFYOTP = "/api/auth/verify-otp/";
@@ -21,16 +22,21 @@ export const FORGOT_PASSWORD_SEND_OTP = "/api/auth/forgot-password/send-otp/";
 export const FORGOT_PASSWORD_RESET = "/api/auth/forgot-password/reset/";
 export const PROFILE = "/api/auth/profile/";
 
+// Matches
 export const MATCHES = "/api/matches/";
 export const MATCH_BY_ID = "/api/matches/";
 export const CREATE_MATCH = "/api/matches/";
 export const EDIT_MATCH = "/api/matches/";
 export const DELETE_MATCH = "/api/matches/";
+export const CANCEL_MATCH = "/api/matches/";
 
+// Bets
 export const MY_BETS = "/api/matches/my-bets/";
 export const PLACE_BET = "/api/matches/place-bet/";
 export const BETS_BY_MATCH = "/api/matches/";
+export const REFUND_MATCH_BETS = "/api/matches/";
 
+// Wallet
 export const PAYMENTS = "/api/payments/";
 export const WALLET = "/api/wallet/";
 export const TRANSACTIONS = "/api/wallet/transactions/";
@@ -38,9 +44,7 @@ export const DEPOSIT = "/api/payments/deposit/";
 export const WITHDRAW = "/api/payments/withdraw/";
 export const QR_IMAGE = "/api/payments/qr/";
 
-export const CANCEL_MATCH = "/api/matches/";
-export const REFUND_MATCH_BETS = "/api/matches/";
-
+// Admin Payments
 export const ADMIN_DEPOSIT_REQUESTS = "/api/payments/deposits/";
 export const ADMIN_DEPOSIT_APPROVE = "/api/payments/deposits/";
 export const ADMIN_DEPOSIT_REJECT = "/api/payments/deposits/";
@@ -48,6 +52,7 @@ export const ADMIN_WITHDRAW_REQUESTS = "/api/payments/withdrawals/";
 export const ADMIN_WITHDRAW_PAID = "/api/payments/withdrawals/";
 export const ADMIN_WITHDRAW_REJECT = "/api/payments/withdrawals/";
 
+// QR
 export const ADMIN_GET_QR = "/api/payments/qr/admin/";
 export const ACTIVATE_QR = "/api/payments/qr/admin/";
 export const CREATE_QR = "/api/payments/qr/admin/create/";

@@ -1,9 +1,11 @@
+import { RoleType } from "@/constants";
+
 export interface UserData {
   id: number;
   mobile: string;
   name: string;
   date_of_birth: string | null;
-  role: "user" | "admin";
+  role: RoleType;
   wallet_balance: string;
   is_superuser: boolean;
   date_joined: string;
