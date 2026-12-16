@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
-import { LIMITS } from "@/lib/mock-data";
+import { LIMITS } from "@/constants";
 import { cn, inr } from "@/lib/utils";
 
 import {

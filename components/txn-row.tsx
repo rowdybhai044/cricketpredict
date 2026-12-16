@@ -1,5 +1,4 @@
 import { ArrowDownToLine, ArrowUpFromLine, Trophy, X, Undo2, Timer, SlidersHorizontal } from "lucide-react";
-import type { Txn } from "@/lib/mock-data";
 import { StatusBadge } from "./ui/badge";
 import { cn, formatDateTime, inr } from "@/lib/utils";
 import { Transaction } from "@/types/matches/responses";

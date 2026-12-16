@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { SuccessCheck } from "@/components/ui/success-check";
 import { TRANSACTIONS } from "@/constants";
-import { LIMITS } from "@/lib/mock-data";
+import { LIMITS } from "@/constants";
 import { cn, formatDateTime, inr } from "@/lib/utils";
 import {
   clearGetQRAction,

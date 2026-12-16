@@ -1,6 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { Match } from "./mock-data";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -58,11 +57,6 @@ export function nowLocalIso() {
   const n = new Date();
   const p = (x: number) => String(x).padStart(2, "0");
   return `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}T${p(n.getHours())}:${p(n.getMinutes())}`;
-}
-
-export function optionLabel(m: Match, side: "A" | "B") {
-  if (m.tossType === "headsTails") return side === "A" ? "Heads" : "Tails";
-  return side === "A" ? m.teamA.name : m.teamB.name;
 }
 
 export function maskMobile(m: string) {

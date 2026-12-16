@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { SuccessCheck } from "@/components/ui/success-check";
 import { MATCH_BY_ID } from "@/constants";
-import { LIMITS } from "@/lib/mock-data";
+import { LIMITS } from "@/constants";
 import { cn, formatDateTime, formatTimeRemaining, inr } from "@/lib/utils";
 import {
   clearGetMatchByIDAction,

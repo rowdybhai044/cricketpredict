@@ -12,6 +12,13 @@ export const ROLE = [
     { value: User_Role, label: "User" },
 ];
 
+export const LIMITS = {
+    minDeposit: 200,
+    minWithdraw: 500,
+    minStake: 100,
+    maxStake: 10000,
+};
+
 // Auth
 export const LOGINPASSWORD = "/api/auth/login/password/"
 export const LOGINSENDOTP = "/api/auth/login/send-otp/";

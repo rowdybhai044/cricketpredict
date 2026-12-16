@@ -1,4 +1,3 @@
-import type { Team } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 export function TeamLogo({ team, className }: { team: string; className?: string }) {

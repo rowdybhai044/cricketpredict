@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Bell, ChevronRight, Download, HelpCircle, LogOut, Moon, ShieldAlert, ShieldCheck, Sliders } from "lucide-react";
 import { toast } from "sonner";
-import { ME, LIMITS } from "@/lib/mock-data";
+import { LIMITS } from "@/constants";
 import { inr, maskMobile } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";

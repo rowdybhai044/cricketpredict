@@ -1,5 +1,4 @@
 "use client";
-import { useIsDesktop } from "@/hooks/use-fake-loading";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -19,7 +18,19 @@ type Props = {
 
 export function Modal({ open, onClose, title, description, variant = "dialog", children, footer }: Props) {
   const [mounted, setMounted] = useState(false);
-  const desktop = useIsDesktop();
+  const [desktop, setDesktop] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+
+    const handleChange = () => setDesktop(mq.matches);
+
+    handleChange();
+    mq.addEventListener("change", handleChange);
+
+    return () => mq.removeEventListener("change", handleChange);
+  }, []);
+
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!open) return;
