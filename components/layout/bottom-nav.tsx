@@ -1,9 +1,10 @@
 "use client";
+
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { Home, Ticket, User, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { Home, Ticket, Wallet, User } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/user/matches", label: "Matches", icon: Home },

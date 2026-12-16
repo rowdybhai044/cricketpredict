@@ -1,5 +1,5 @@
 "use client";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/user/page-header";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

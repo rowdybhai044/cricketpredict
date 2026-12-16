@@ -2,8 +2,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { BottomNav } from "@/components/bottom-nav";
-import { PageTransition } from "@/components/page-transition";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { PageTransition } from "@/components/layout/page-transition";
 import { RoleGuard } from "@/components/guards/RoleGuard";
 import { User_Role } from "@/constants";
 

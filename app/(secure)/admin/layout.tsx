@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownToLine, ArrowUpFromLine, CircleDot, LayoutDashboard, Menu, QrCode, Users, X, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition } from "@/components/layout/page-transition";
 import { RoleGuard } from "@/components/guards/RoleGuard";
 import { Admin_Role } from "@/constants";
 

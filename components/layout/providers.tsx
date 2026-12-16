@@ -1,9 +1,9 @@
 "use client";
-import { ThemeProvider, useTheme } from "next-themes";
-import { Toaster } from "sonner";
-import { Provider } from "react-redux";
-import { useEffect } from "react";
 import store from "@/store";
+import { ThemeProvider, useTheme } from "next-themes";
+import { useEffect } from "react";
+import { Provider } from "react-redux";
+import { Toaster } from "sonner";
 
 function ThemedToaster() {
   const { resolvedTheme } = useTheme();

@@ -1,7 +1,7 @@
 "use client";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
-import { TxnRow } from "@/components/txn-row";
+import { PageHeader } from "@/components/user/page-header";
+import { TxnRow } from "@/components/user/txn-row";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { inr } from "@/lib/utils";

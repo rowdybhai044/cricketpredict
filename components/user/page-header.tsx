@@ -1,6 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { WalletChip } from "./wallet-chip";
 
 export function PageHeader({ title, back = true, showWallet = true }: { title: string; back?: boolean; showWallet?: boolean }) {

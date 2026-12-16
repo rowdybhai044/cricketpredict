@@ -3,10 +3,10 @@ import { Bell, CircleDot } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
-import { MatchCard } from "@/components/match-card";
+import { MatchCard } from "@/components/user/match-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
-import { WalletChip } from "@/components/wallet-chip";
+import { WalletChip } from "@/components/user/wallet-chip";
 
 import { MATCHES } from "@/constants";
 import { clearGetAllMatchesAction, getAllMatchesAction } from "@/store/actions";

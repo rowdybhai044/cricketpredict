@@ -1,6 +1,6 @@
 "use client";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/user/page-header";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

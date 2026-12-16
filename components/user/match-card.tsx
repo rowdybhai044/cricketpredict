@@ -1,13 +1,15 @@
 "use client";
-import { formatDateTime } from "@/lib/utils";
-import { MatchData } from "@/types/matches/responses";
+
 import { motion } from "framer-motion";
 import { Clock } from "lucide-react";
 import Link from "next/link";
-import { TeamLogo } from "./team-logo";
-import { StatusBadge } from "./ui/badge";
-import { Button } from "./ui/button";
-import { Card } from "./ui/card";
+
+import { formatDateTime } from "@/lib/utils";
+import { MatchData } from "@/types/matches/responses";
+import { TeamLogo } from "../team-logo";
+import { StatusBadge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Card } from "../ui/card";
 
 export function MatchCard({ match, index = 0 }: { match: MatchData; index?: number }) {
   const closed = match.status !== "LIVE";

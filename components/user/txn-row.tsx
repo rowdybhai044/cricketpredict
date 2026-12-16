@@ -1,7 +1,7 @@
-import { ArrowDownToLine, ArrowUpFromLine, Trophy, X, Undo2, Timer, SlidersHorizontal } from "lucide-react";
-import { StatusBadge } from "./ui/badge";
 import { cn, formatDateTime, inr } from "@/lib/utils";
 import { Transaction } from "@/types/matches/responses";
+import { ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, Timer, Trophy, Undo2, X } from "lucide-react";
+import { StatusBadge } from "../ui/badge";
 
 const meta = {
   deposit: { icon: ArrowDownToLine, tint: "bg-primary/15 text-primary" },

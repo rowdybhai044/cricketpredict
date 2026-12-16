@@ -7,7 +7,7 @@ import { Bell, ChevronRight, Download, HelpCircle, LogOut, Moon, ShieldAlert, Sh
 import { toast } from "sonner";
 import { LIMITS } from "@/constants";
 import { inr, maskMobile } from "@/lib/utils";
-import { PageHeader } from "@/components/page-header";
+import { PageHeader } from "@/components/user/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
