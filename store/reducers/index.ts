@@ -39,6 +39,7 @@ import getUserByIDReducer from "../slices/admin-get-user-by-id";
 import updateAdminReducer from "../slices/admin-update";
 import createAdminReducer from "../slices/admin-create";
 import userStatusReducer from "../slices/admin-user-status";
+import adminDashboardReducer from "../slices/admin-dashboard";
 
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
@@ -55,6 +56,7 @@ const rootReducer = combineReducers({
   createQRReducer, deleteQRReducer, activateQRReducer, adminGetQRReducer,
   getAllUsersReducer, getUserByIDReducer,
   createAdminReducer, updateAdminReducer, userStatusReducer,
+  adminDashboardReducer,
 });
 
 export default rootReducer;

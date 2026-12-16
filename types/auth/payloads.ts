@@ -70,23 +70,7 @@ export interface AdminUpdatePayload {
   is_active?: boolean;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+// Admin Dashboard
+export interface AdminDashboardPayload {
+  endPoint?: string;
+}

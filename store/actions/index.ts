@@ -38,6 +38,8 @@ import { updateAdminAction, clearUpdateAdminAction } from "../slices/admin-updat
 import { createAdminAction, clearCreateAdminAction } from "../slices/admin-create";
 import { userStatusAction, clearUserStatusAction } from "../slices/admin-user-status";
 
+import { adminDashboardAction, clearAdminDashboardAction } from "../slices/admin-dashboard";
+
 export {
   loginPasswordAction, clearLoginPasswordAction,
   loginSendOTPAction, clearLoginSendOTPAction,
@@ -77,4 +79,6 @@ export {
   updateAdminAction, clearUpdateAdminAction,
   createAdminAction, clearCreateAdminAction,
   userStatusAction, clearUserStatusAction,
+
+  adminDashboardAction, clearAdminDashboardAction,
 }

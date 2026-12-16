@@ -61,3 +61,6 @@ export const ADMIN_USER_STATUS = "/api/auth/admin/";
 // Admin Management (Super Admin only)
 export const ADMIN_CREATE = "/api/auth/admin/admins/";
 export const ADMIN_UPDATE = "/api/auth/admin/admins/";
+
+// Admin Dashboard
+export const ADMIN_DASHBOARD = "/api/auth/admin/dashboard/";
