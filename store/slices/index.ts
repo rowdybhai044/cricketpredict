@@ -1,8 +1,7 @@
 "use client";
 
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
-import { createSlice, createAsyncThunk, Draft } from "@reduxjs/toolkit";
-// import { BASE_URL } from "constants";
 import { BASE_URL } from "@/constants";
 
 interface ApiOptions<T, R> {
@@ -240,10 +239,8 @@ export default function sliceCreator<T extends object | undefined, R>(
         state.errorInfo = action.payload?.error ?? "Unknown error";
       });
       builder.addCase(asyncAction.fulfilled, (state, action) => {
-        // (state, action: PayloadAction<R | undefined>) => {
         state.loading = false;
-        state.successData =
-          action.payload !== undefined ? (action.payload as Draft<R>) : null;
+        state.successData = action.payload as typeof state.successData;
         state.error = false;
         state.errorInfo = null;
       });
