@@ -6,12 +6,6 @@ import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { maskMobile } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-
-import { OtpInput } from "@/components/otp-input";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
 import {
   clearForgotPasswordResetAction,
   clearForgotPasswordSendOTPAction,
@@ -20,6 +14,12 @@ import {
   forgotPasswordSendOTPAction,
   resendOTPAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { AuthPageHeader } from "@/components/auth/AuthPageHeader";
+import { OtpInput } from "@/components/auth/otp-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const RESEND_SECONDS = 30;
 
@@ -175,10 +175,10 @@ function ForgotPasswordInner() {
       {step === 1 ? (
         <>
           <div className="mt-6 flex-1">
-            <h1 className="text-2xl font-bold">Forgot password?</h1>
-            <p className="mt-2 text-muted">
-              Enter your registered mobile number. We&apos;ll text you a 6-digit code.
-            </p>
+            <AuthPageHeader
+              title="Forgot password?"
+              description="Enter your registered mobile number. We'll text you a 6-digit code."
+            />
 
             <label className="mt-8 block space-y-1.5">
               <span className="text-sm font-medium">Mobile number</span>
@@ -233,17 +233,21 @@ function ForgotPasswordInner() {
       ) : (
         <>
           <div className="mt-6 flex-1">
-            <h1 className="text-2xl font-bold">Reset password</h1>
-            <p className="mt-2 text-muted">
-              Code sent to +91 {maskMobile(mobile)}.{" "}
-              <button
-                type="button"
-                onClick={goBack}
-                className="font-semibold text-primary"
-              >
-                Change
-              </button>
-            </p>
+            <AuthPageHeader
+              title="Reset password"
+              description={
+                <>
+                  Code sent to +91 {maskMobile(mobile)}.{" "}
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    className="font-semibold text-primary"
+                  >
+                    Change
+                  </button>
+                </>
+              }
+            />
 
             <div className="mt-8">
               <OtpInput value={otp} onChange={(v) => { setOtp(v); setError(""); }} disabled={busy} />

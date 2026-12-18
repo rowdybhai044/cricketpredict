@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { clearSignUpSendOTPAction, signUpSendOTPAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
+import { AuthPageHeader } from "@/components/auth/AuthPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -92,8 +93,10 @@ export default function Register() {
       </button>
 
       <div className="mt-6 flex-1">
-        <h1 className="text-2xl font-bold">Create account</h1>
-        <p className="mt-2 text-muted">Fill in your details. We&apos;ll text you a 6-digit code.</p>
+        <AuthPageHeader
+          title="Create account"
+          description="Fill in your details. We'll text you a 6-digit code."
+        />
 
         <label className="mt-8 block space-y-1.5">
           <span className="text-sm font-medium">Full name</span>

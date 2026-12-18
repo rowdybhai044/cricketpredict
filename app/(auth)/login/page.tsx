@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { saveAuth } from "@/lib/auth";
 import {
   clearLoginPasswordAction,
   clearLoginSendOTPAction,
@@ -13,10 +14,10 @@ import {
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
+import { AuthPageHeader } from "@/components/auth/AuthPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Admin_Role, User_Role } from "@/constants";
-import { saveAuth } from "@/lib/auth";
 
 type Mode = "otp" | "password";
 
@@ -140,12 +141,14 @@ export default function Login() {
       </span>
 
       <div className="mt-14 flex-1">
-        <h1 className="text-2xl font-bold">Log in</h1>
-        <p className="mt-2 text-muted">
-          {mode === "otp"
-            ? "Enter your mobile number. We'll text you a 6-digit code."
-            : "Enter your mobile number and password."}
-        </p>
+        <AuthPageHeader
+          title="Log in"
+          description={
+            mode === "otp"
+              ? "Enter your mobile number. We'll text you a 6-digit code."
+              : "Enter your mobile number and password."
+          }
+        />
 
         {/* Tab switch */}
         <div className="mt-6 flex gap-1 rounded-xl border border-border bg-elevated p-1">

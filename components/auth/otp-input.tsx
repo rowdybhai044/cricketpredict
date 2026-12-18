@@ -1,6 +1,6 @@
 "use client";
-import { useRef } from "react";
 import type { KeyboardEvent } from "react";
+import { useRef } from "react";
 
 type Props = {
   value: string;

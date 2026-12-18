@@ -7,6 +7,8 @@ import type { ClipboardEvent, KeyboardEvent } from "react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { saveAuth } from "@/lib/auth";
+import { maskMobile } from "@/lib/utils";
 import {
   clearResendOTPAction,
   clearVerifyOTPAction,
@@ -15,10 +17,9 @@ import {
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
+import { AuthPageHeader } from "@/components/auth/AuthPageHeader";
 import { Button } from "@/components/ui/button";
 import { Admin_Role, User_Role } from "@/constants";
-import { saveAuth } from "@/lib/auth";
-import { maskMobile } from "@/lib/utils";
 
 function VerifyInner() {
   const dispatch = useAppDispatch();
@@ -267,13 +268,10 @@ function VerifyInner() {
       </button>
 
       <div className="mt-6 flex-1">
-        <h1 className="text-2xl font-bold">
-          Enter the code
-        </h1>
-
-        <p className="mt-2 text-muted">
-          Sent to {maskMobile(mobile)}
-        </p>
+        <AuthPageHeader
+          title="Enter the code"
+          description={`Sent to ${maskMobile(mobile)}`}
+        />
 
         {/* OTP inputs */}
         <div
