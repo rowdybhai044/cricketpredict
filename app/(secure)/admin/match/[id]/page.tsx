@@ -19,12 +19,8 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { EmptyState } from "@/components/empty-state";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-
+import { BETS_BY_MATCH, MATCHES } from "@/constants";
+import { formatDateTime, inr } from "@/lib/utils";
 import {
   betsByMatchAction,
   cancelMatchAction,
@@ -38,14 +34,12 @@ import {
   refundMatchBetsAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-
-import { BETS_BY_MATCH, MATCHES } from "@/constants";
-import { formatDateTime, inr } from "@/lib/utils";
 import type {
   BetsByMatchResponse,
   GetMatchByIDResponse,
 } from "@/types/matches/responses";
 
+import { EmptyState } from "@/components/empty-state";
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
 import { SetWinnerModal } from "@/components/matches/SetWinnerModal";
@@ -54,6 +48,10 @@ import type {
   MatchForm,
   Winner,
 } from "@/components/matches/types";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const PAGE_SIZE = 5;
 

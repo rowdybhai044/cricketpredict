@@ -1,18 +1,17 @@
 "use client";
-import { Bell, CircleDot } from "lucide-react";
+import { CircleDot } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { EmptyState } from "@/components/empty-state";
-import { MatchCard } from "@/components/user/match-card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/skeletons/skeleton";
 import { Tabs } from "@/components/ui/tabs";
-import { WalletChip } from "@/components/user/wallet-chip";
+import { MatchCard } from "@/components/user/match-card";
+import { PageHeader } from "@/components/user/page-header";
 
 import { MATCHES } from "@/constants";
 import { clearGetAllMatchesAction, getAllMatchesAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetAllMatchesResponse } from "@/types/matches/responses";
-import { PageHeader } from "@/components/user/page-header";
 
 export default function Matches() {
   const dispatch = useAppDispatch()

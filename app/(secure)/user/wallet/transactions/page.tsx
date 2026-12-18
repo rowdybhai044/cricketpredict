@@ -1,15 +1,18 @@
 "use client";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/user/page-header";
-import { TxnRow } from "@/components/user/txn-row";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Chips } from "@/components/ui/tabs";
+
+import { Receipt } from "lucide-react";
+import { useEffect, useState } from "react";
+
 import { clearTransactionsAction, transactionsAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { TransactionsResponse } from "@/types/matches/responses";
-import { Receipt } from "lucide-react";
-import { useEffect, useState } from "react";
+
+import { EmptyState } from "@/components/empty-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/user/page-header";
+import { TxnRow } from "@/components/user/txn-row";
 
 type F = "all" | "deposit" | "withdrawal" | "bets" | "adjustment";
 

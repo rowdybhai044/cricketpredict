@@ -1,19 +1,22 @@
 "use client";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/user/page-header";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Chips } from "@/components/ui/tabs";
-import { formatDateTime, inr } from "@/lib/utils";
-import { clearMyBetsAction, myBetsAction } from "@/store/actions";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { MyBetsResponse } from "@/types/matches/responses";
+
 import { motion } from "framer-motion";
 import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+
+import { formatDateTime, inr } from "@/lib/utils";
+import { clearMyBetsAction, myBetsAction } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { MyBetsResponse } from "@/types/matches/responses";
+
+import { EmptyState } from "@/components/empty-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/user/page-header";
 
 type BetTab =
   | "all"

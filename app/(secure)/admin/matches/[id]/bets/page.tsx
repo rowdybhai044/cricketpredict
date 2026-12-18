@@ -1,19 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Info, Receipt } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, Receipt, Info } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/empty-state";
-import { formatDateTime } from "@/lib/utils";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { betsByMatchAction, clearBetsByMatchAction } from "@/store/actions";
 import { BETS_BY_MATCH } from "@/constants";
+import { formatDateTime } from "@/lib/utils";
+import { betsByMatchAction, clearBetsByMatchAction } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { EmptyState } from "@/components/empty-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 const PAGE_SIZE = 10;
 

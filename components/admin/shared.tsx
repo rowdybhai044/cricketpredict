@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { animate, motion, type Variants } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { Search, X } from "lucide-react";
-import { animate, motion, type Variants } from "framer-motion";
+import { useEffect, useState } from "react";
 
+import { Skeleton } from "@/components/skeletons/skeleton";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
