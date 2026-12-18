@@ -39,7 +39,7 @@ import type {
   GetMatchByIDResponse,
 } from "@/types/matches/responses";
 
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
 import { SetWinnerModal } from "@/components/matches/SetWinnerModal";

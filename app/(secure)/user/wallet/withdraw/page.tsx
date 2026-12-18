@@ -6,14 +6,14 @@ import { Landmark, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/user/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/user/page-header";
+
 import { LIMITS } from "@/constants";
 import { cn, inr } from "@/lib/utils";
-
 import {
   clearMakeWithdrawAction,
   makeWithdrawAction,

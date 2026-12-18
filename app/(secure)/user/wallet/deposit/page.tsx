@@ -1,12 +1,11 @@
 "use client";
-import { PageHeader } from "@/components/user/page-header";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
-import { SuccessCheck } from "@/components/ui/success-check";
-import { TRANSACTIONS } from "@/constants";
-import { LIMITS } from "@/constants";
+
+import { Copy, ImagePlus, Info, Receipt, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { LIMITS, TRANSACTIONS } from "@/constants";
 import { cn, formatDateTime, inr } from "@/lib/utils";
 import {
   clearGetQRAction,
@@ -18,10 +17,16 @@ import {
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetQRResponse, TransactionsResponse } from "@/types/matches/responses";
-import { Copy, ImagePlus, Info, X } from "lucide-react";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/input";
+import { SuccessCheck } from "@/components/ui/success-check";
+import { PageHeader } from "@/components/user/page-header";
 
 export default function Deposit() {
   const dispatch = useAppDispatch()
@@ -44,7 +49,7 @@ export default function Deposit() {
   const [submittedUtr, setSubmittedUtr] = useState("");
 
   const [transactions, setTransactions] = useState<
-    TransactionsResponse['results']['transactions']
+    TransactionsResponse['results']['transactions'] | undefined
   >([]);
 
   const {
@@ -85,21 +90,6 @@ export default function Deposit() {
       dispatch(clearTransactionsAction())
     }
   }, [transactionsSuccessData, dispatch])
-
-  // handle errors
-  useEffect(() => {
-    if (getQRError) {
-      toast.error(getQRErrorInfo || "Unable to fetch QR. Please try again.");
-    }
-  }, [getQRError, getQRErrorInfo]);
-
-  useEffect(() => {
-    if (transactionsError) {
-      toast.error(
-        transactionsErrorInfo || "Unable to fetch transactions. Please try again."
-      );
-    }
-  }, [transactionsError, transactionsErrorInfo]);
 
   useEffect(() => {
     dispatch(getQRAction())
@@ -149,6 +139,18 @@ export default function Deposit() {
     };
   }, [filePreview]);
 
+  const retryQR = () => {
+    dispatch(clearGetQRAction());
+    dispatch(getQRAction());
+  };
+
+  const retryTransactions = () => {
+    dispatch(clearTransactionsAction());
+    dispatch(transactionsAction({
+      endPoint: `${TRANSACTIONS}?type=deposit`,
+    }));
+  };
+
   const submit = () => {
     if (!valid || makeDepositLoading) return;
 
@@ -191,9 +193,16 @@ export default function Deposit() {
       <div className="space-y-5 px-4 pt-4">
         <Card className="p-5 text-center">
           <h2 className="font-semibold">Scan &amp; pay using any UPI app</h2>
-          <div className="mx-auto mt-4 w-fit rounded-2xl border border-border bg-white p-3">
+          <div className="mx-auto mt-4 flex h-56 w-56 items-center justify-center rounded-2xl border border-border bg-white p-3">
             {getQRLoading ? (
-              <p className="text-sm text-muted">Loading QR...</p>
+              <Skeleton className="h-48 w-48 rounded-lg" />
+            ) : getQRError ? (
+              <ErrorState
+                size="sm"
+                description={getQRErrorInfo || "Unable to load payment QR."}
+                onRetry={retryQR}
+                retrying={getQRLoading}
+              />
             ) : qr?.qr_image ? (
               <img
                 src={qr.qr_image}
@@ -201,7 +210,11 @@ export default function Deposit() {
                 className="h-48 w-48"
               />
             ) : (
-              <p className="text-sm text-muted">QR code unavailable</p>
+              <EmptyState
+                icon={<ImagePlus className="h-7 w-7" />}
+                title="QR unavailable"
+                hint="The payment QR code is currently unavailable."
+              />
             )}
           </div>
           <button
@@ -333,14 +346,39 @@ export default function Deposit() {
 
         {(transactionsLoading || (transactions?.length ?? 0) > 0) && (
           <section className="pb-4">
-            <h2 className="mb-2 text-[17px] font-semibold">Recent deposit requests</h2>
-            <Card className="divide-y divide-border px-4">
-              {transactionsLoading ? (
-                <p className="py-4 text-center text-sm text-muted">
-                  Loading deposit history...
-                </p>
-              ) : (
-                transactions?.slice(0, 4).map((d) => (
+            <h2 className="mb-2 text-[17px] font-semibold">
+              Recent deposit requests
+            </h2>
+
+            {transactionsLoading ? (
+              <Card className="space-y-4 px-4 py-5">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="flex items-center justify-between">
+                    <div className="space-y-2">
+                      <Skeleton variant="text" className="h-4 w-20" />
+                      <Skeleton variant="text" className="h-3 w-28" />
+                    </div>
+                    <Skeleton variant="rect" className="h-6 w-16 rounded-full" />
+                  </div>
+                ))}
+              </Card>
+            ) : transactionsError ? (
+              <ErrorState
+                description={
+                  transactionsErrorInfo || "Unable to load deposit history."
+                }
+                onRetry={retryTransactions}
+                retrying={transactionsLoading}
+              />
+            ) : transactions?.length === 0 ? (
+              <EmptyState
+                icon={<Receipt className="h-7 w-7" />}
+                title="No deposit requests yet"
+                hint="Your submitted deposit requests will appear here."
+              />
+            ) : transactions ? (
+              <Card className="divide-y divide-border px-4">
+                {transactions.slice(0, 4).map((d) => (
                   <div key={d.id} className="flex items-center justify-between py-3">
                     <div>
                       <p className="text-sm font-semibold tabular-nums">
@@ -352,9 +390,9 @@ export default function Deposit() {
                     </div>
                     <StatusBadge status={d.status} />
                   </div>
-                ))
-              )}
-            </Card>
+                ))}
+              </Card>
+            ) : null}
           </section>
         )}
       </div>

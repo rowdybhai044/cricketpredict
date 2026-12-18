@@ -40,7 +40,7 @@ import {
   PageHeader,
   errMsg,
 } from "@/components/admin/shared";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

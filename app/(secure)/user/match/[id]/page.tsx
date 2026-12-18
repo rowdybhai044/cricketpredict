@@ -1,15 +1,19 @@
 "use client";
-import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/user/page-header";
-import { AnimatedNumber } from "@/components/ui/animated-number";
-import { StatusBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Modal } from "@/components/ui/modal";
-import { SuccessCheck } from "@/components/ui/success-check";
-import { MATCH_BY_ID } from "@/constants";
-import { LIMITS } from "@/constants";
-import { cn, formatDateTime, formatTimeRemaining, inr } from "@/lib/utils";
+
+import { motion } from "framer-motion";
+import { Check, Clock, Info } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { LIMITS, MATCH_BY_ID } from "@/constants";
+import {
+  cn,
+  formatDateTime,
+  formatTimeRemaining,
+  inr
+} from "@/lib/utils";
 import {
   clearGetMatchByIDAction,
   clearPlaceBetAction,
@@ -19,12 +23,17 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { PlaceBetPayload } from "@/types/matches/payloads";
 import { GetMatchByIDResponse } from "@/types/matches/responses";
-import { motion } from "framer-motion";
-import { Check, Clock, Info } from "lucide-react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { AnimatedNumber } from "@/components/ui/animated-number";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Modal } from "@/components/ui/modal";
+import { SuccessCheck } from "@/components/ui/success-check";
+import { PageHeader } from "@/components/user/page-header";
 
 function Countdown({
   target,
@@ -280,21 +289,70 @@ export default function PlaceBet() {
     return (
       <>
         <PageHeader title="Place bet" />
-        <div className="px-4 py-10 text-center text-muted">
-          Loading match details...
+
+        <div
+          className="space-y-5 px-4 pt-4"
+          role="status"
+          aria-label="Loading match details"
+        >
+          <Card className="space-y-5 p-4">
+            <div className="flex justify-between">
+              <Skeleton className="h-3 w-32" />
+              <Skeleton className="h-6 w-16 rounded-full" />
+            </div>
+
+            <div className="flex items-center justify-around py-5">
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-4 w-6" />
+              <Skeleton className="h-5 w-20" />
+            </div>
+
+            <Skeleton className="h-10 w-full" />
+          </Card>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-28 w-full rounded-2xl" />
+          </div>
+
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-36 w-full rounded-2xl" />
         </div>
       </>
     );
   }
 
-  if (error || !match) {
+  if (error) {
     return (
       <>
         <PageHeader title="Place bet" />
+
+        <ErrorState
+          title="Unable to load match"
+          description={error}
+          onRetry={() => {
+            setError("");
+
+            dispatch(
+              getMatchByIDAction({
+                endPoint: `${MATCH_BY_ID}${id}/`,
+              })
+            );
+          }}
+        />
+      </>
+    );
+  }
+
+  if (!match) {
+    return (
+      <>
+        <PageHeader title="Place bet" />
+
         <EmptyState
           icon={<Info className="h-7 w-7" />}
-          title={error ? "Unable to load match" : "Match not found"}
-          hint={error || "It may have been removed."}
+          title="Match not found"
+          hint="It may have been removed."
           action={
             <Link href="/user/matches">
               <Button>Back to matches</Button>

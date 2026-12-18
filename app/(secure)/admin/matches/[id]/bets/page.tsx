@@ -10,7 +10,7 @@ import { formatDateTime } from "@/lib/utils";
 import { betsByMatchAction, clearBetsByMatchAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

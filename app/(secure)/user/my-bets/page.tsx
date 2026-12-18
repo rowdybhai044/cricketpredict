@@ -10,13 +10,14 @@ import { clearMyBetsAction, myBetsAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { MyBetsResponse } from "@/types/matches/responses";
 
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/user/page-header";
+import { ErrorState } from "@/components/common/error-state";
 
 type BetTab =
   | "all"
@@ -86,10 +87,53 @@ export default function MyBets() {
             label: `${k[0].toUpperCase()}${k.slice(1)} (${count(k)})`,
           }))}
         />
-        {myBetsLoading ? (
-          <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 w-full rounded-2xl" />)}</div>
+        {myBetsLoading && !bets ? (
+          <div className="space-y-3" role="status" aria-label="Loading bets">
+            {[0, 1, 2].map((i) => (
+              <Card key={i} className="space-y-4 p-4">
+                <div className="flex justify-between">
+                  <div className="space-y-2">
+                    <Skeleton className="h-5 w-32" />
+                    <Skeleton className="h-3 w-40" />
+                  </div>
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </div>
+
+                <Skeleton className="h-20 w-full rounded-xl" />
+                <Skeleton className="h-4 w-28" />
+              </Card>
+            ))}
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Unable to load your bets"
+            description={error}
+            onRetry={() => {
+              setError("");
+              dispatch(myBetsAction({}));
+            }}
+          />
         ) : betsList?.length === 0 ? (
-          <EmptyState icon={<Ticket className="h-7 w-7" />} title="No bets here yet" hint="Pick a match and predict the toss to get started." action={<Link href="/"><Button>Browse matches</Button></Link>} />
+          <EmptyState
+            icon={<Ticket className="h-7 w-7" />}
+            title={
+              bets?.length === 0
+                ? "No bets yet"
+                : "No bets in this category"
+            }
+            hint={
+              bets?.length === 0
+                ? "Pick a match and predict the toss to get started."
+                : "Try selecting another status to see your bets."
+            }
+            action={
+              bets?.length === 0 ? (
+                <Link href="/user/matches">
+                  <Button>Browse matches</Button>
+                </Link>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="space-y-3">
             {betsList?.map((b, i) => {

@@ -2,7 +2,8 @@
 import { CircleDot } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { Tabs } from "@/components/ui/tabs";
 import { MatchCard } from "@/components/user/match-card";
@@ -76,33 +77,36 @@ export default function Matches() {
           ]}
         />
 
-        {getAllMatchesLoading ? (
-          <div className="space-y-4">
+        {getAllMatchesLoading && !matches ? (
+          <div className="space-y-4" role="status" aria-label="Loading matches">
             {[0, 1, 2].map((i) => (
-              <Skeleton
-                key={i}
-                className="h-64 w-full rounded-2xl"
-              />
+              <div key={i} className="space-y-3 rounded-2xl border border-border p-4">
+                <div className="flex justify-between">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </div>
+                <div className="flex items-center justify-around py-5">
+                  <Skeleton className="h-5 w-20" />
+                  <Skeleton className="h-4 w-6" />
+                  <Skeleton className="h-5 w-20" />
+                </div>
+                <Skeleton className="h-10 w-full" />
+              </div>
             ))}
           </div>
         ) : error ? (
-          // Error
-          <div className="py-8 text-center">
-            <p className="text-sm text-danger">{error}</p>
-
-            <button
-              className="mt-3 text-sm font-semibold text-primary"
-              onClick={() =>
-                dispatch(
-                  getAllMatchesAction({
-                    endPoint: `${MATCHES}?status=${tab}`,
-                  })
-                )
-              }
-            >
-              Try again
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load matches"
+            description={error}
+            onRetry={() => {
+              setError("");
+              dispatch(
+                getAllMatchesAction({
+                  endPoint: `${MATCHES}?status=${tab}`,
+                })
+              );
+            }}
+          />
         ) : matches?.length === 0 ? (
           <EmptyState
             icon={<CircleDot className="h-7 w-7" />}

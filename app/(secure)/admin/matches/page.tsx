@@ -35,7 +35,7 @@ import {
   errMsg,
   listVariants,
 } from "@/components/admin/shared";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchCard } from "@/components/matches/MatchCard";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
