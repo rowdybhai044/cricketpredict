@@ -81,7 +81,7 @@ export function Modal({ open, onClose, title, description, variant = "dialog", c
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-3">{children}</div>
-            {footer && <div className="flex gap-3 border-t border-border p-4 pb-safe">{footer}</div>}
+            {footer && <div className="flex gap-3 border-t border-border p-4 pb-3">{footer}</div>}
           </motion.div>
         </div>
       )}

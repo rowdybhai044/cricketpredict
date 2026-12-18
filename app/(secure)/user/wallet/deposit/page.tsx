@@ -1,12 +1,11 @@
 "use client";
 
-import { Copy, ImagePlus, Info, Receipt, X } from "lucide-react";
-import Link from "next/link";
+import { Copy, ImagePlus, Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { LIMITS, TRANSACTIONS } from "@/constants";
-import { cn, formatDateTime, inr } from "@/lib/utils";
+import { cn, inr } from "@/lib/utils";
 import {
   clearGetQRAction,
   clearMakeDepositAction,
@@ -18,15 +17,15 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetQRResponse, TransactionsResponse } from "@/types/matches/responses";
 
-import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/skeletons/skeleton";
-import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { SuccessCheck } from "@/components/ui/success-check";
+import { DepositSubmitted } from "@/components/user/deposit-submitted";
 import { PageHeader } from "@/components/user/page-header";
+import { RecentDeposits } from "@/components/user/recent-deposits";
 
 export default function Deposit() {
   const dispatch = useAppDispatch()
@@ -168,22 +167,10 @@ export default function Deposit() {
 
   if (submitted) {
     return (
-      <>
-        <PageHeader title="Deposit" />
-        <div className="flex flex-col items-center px-6 pt-16 text-center">
-          <SuccessCheck />
-          <h2 className="mt-6 text-xl font-semibold">Request submitted</h2>
-          <StatusBadge status="pending" className="mt-3" />
-          <p className="mt-4 max-w-xs text-sm text-muted">We&apos;ll credit {inr(Number(submittedAmount), false)} once an admin verifies your payment. This usually takes 15–30 minutes.</p>
-          <p className="mt-4 text-xs text-muted">
-            UTR Number{" "}
-            <span className="font-mono text-foreground">
-              {submittedUtr}
-            </span>
-          </p>
-          <Link href="/user/wallet" className="mt-8 w-full"><Button className="w-full">Back to wallet</Button></Link>
-        </div>
-      </>
+      <DepositSubmitted
+        amount={submittedAmount}
+        utr={submittedUtr}
+      />
     );
   }
 
@@ -345,55 +332,16 @@ export default function Deposit() {
         </Button>
 
         {(transactionsLoading || (transactions?.length ?? 0) > 0) && (
-          <section className="pb-4">
-            <h2 className="mb-2 text-[17px] font-semibold">
-              Recent deposit requests
-            </h2>
-
-            {transactionsLoading ? (
-              <Card className="space-y-4 px-4 py-5">
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="flex items-center justify-between">
-                    <div className="space-y-2">
-                      <Skeleton variant="text" className="h-4 w-20" />
-                      <Skeleton variant="text" className="h-3 w-28" />
-                    </div>
-                    <Skeleton variant="rect" className="h-6 w-16 rounded-full" />
-                  </div>
-                ))}
-              </Card>
-            ) : transactionsError ? (
-              <ErrorState
-                description={
-                  transactionsErrorInfo || "Unable to load deposit history."
-                }
-                onRetry={retryTransactions}
-                retrying={transactionsLoading}
-              />
-            ) : transactions?.length === 0 ? (
-              <EmptyState
-                icon={<Receipt className="h-7 w-7" />}
-                title="No deposit requests yet"
-                hint="Your submitted deposit requests will appear here."
-              />
-            ) : transactions ? (
-              <Card className="divide-y divide-border px-4">
-                {transactions.slice(0, 4).map((d) => (
-                  <div key={d.id} className="flex items-center justify-between py-3">
-                    <div>
-                      <p className="text-sm font-semibold tabular-nums">
-                        {inr(Number(d.amount), false)}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {formatDateTime(d.created_at)}
-                      </p>
-                    </div>
-                    <StatusBadge status={d.status} />
-                  </div>
-                ))}
-              </Card>
-            ) : null}
-          </section>
+          <RecentDeposits
+            transactions={transactions}
+            loading={transactionsLoading}
+            error={
+              transactionsError
+                ? transactionsErrorInfo || "Unable to load deposit history."
+                : null
+            }
+            onRetry={retryTransactions}
+          />
         )}
       </div>
     </>

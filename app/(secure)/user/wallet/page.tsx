@@ -66,8 +66,16 @@ export default function Wallet() {
           <p className="text-sm text-muted">Available balance</p>
           <p className="mt-2 text-[40px] font-bold leading-[48px] tabular-nums text-accent">{inr(wallet)}</p>
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <Link href="/user/wallet/deposit"><Button className="w-full"><ArrowDownToLine className="h-5 w-5" />Deposit</Button></Link>
-            <Link href="/user/wallet/withdraw"><Button variant="outline" className="w-full"><ArrowUpFromLine className="h-5 w-5" />Withdraw</Button></Link>
+            <Link href="/user/wallet/deposit">
+              <Button className="w-full">
+                <ArrowDownToLine className="h-5 w-5" />Deposit
+              </Button>
+            </Link>
+            <Link href="/user/wallet/withdraw">
+              <Button variant="outline" className="w-full">
+                <ArrowUpFromLine className="h-5 w-5" />Withdraw
+              </Button>
+            </Link>
           </div>
         </Card>
 

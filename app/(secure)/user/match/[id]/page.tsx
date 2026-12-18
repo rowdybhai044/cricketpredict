@@ -24,15 +24,15 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { PlaceBetPayload } from "@/types/matches/payloads";
 import { GetMatchByIDResponse } from "@/types/matches/responses";
 
-import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Modal } from "@/components/ui/modal";
-import { SuccessCheck } from "@/components/ui/success-check";
+import { BetConfirmationModal } from "@/components/user/bet-confirmation-modal";
+import { BettingExpiredModal } from "@/components/user/betting-expired-modal";
 import { PageHeader } from "@/components/user/page-header";
 
 function Countdown({
@@ -512,89 +512,24 @@ export default function PlaceBet() {
         </div>
       )}
 
-      <Modal open={confirm} onClose={() => !done && setConfirm(false)} variant="drawer" title={done ? undefined : "Review your bet"}
-        footer={!done && (<>
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={() => setConfirm(false)}
-          >
-            Edit
-          </Button>
-          <Button
-            className="flex-1"
-            disabled={betLoading}
-            loading={betLoading}
-            onClick={confirmBet}
-          >
-            Place bet
-          </Button>
-        </>)}>
-        {done ? (
-          <div className="flex flex-col items-center py-8 text-center">
-            <SuccessCheck />
-            <p className="mt-4 text-lg font-semibold">Bet placed</p>
-            <p className="mt-1 text-sm text-muted">Taking you to My Bets…</p>
-          </div>
-        ) : (
-          <div className="space-y-3 pb-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted">Match</span>
-              <span className="font-medium">
-                {match.team_a_code} vs {match.team_b_code}
-              </span>
-            </div>
+      <BetConfirmationModal
+        open={confirm}
+        done={done}
+        loading={betLoading}
+        match={match}
+        pick={pick}
+        stake={stake}
+        odds={odds}
+        payout={payout}
+        getOptionLabel={getOptionLabel}
+        onClose={() => setConfirm(false)}
+        onConfirm={confirmBet}
+      />
 
-            <div className="flex justify-between">
-              <span className="text-muted">Your pick</span>
-              <span className="font-medium">
-                {pick && getOptionLabel(pick)}
-              </span>
-            </div>
-
-            <div className="flex justify-between">
-              <span className="text-muted">Stake</span>
-              <span className="tabular-nums">{inr(stake, false)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted">Odds</span>
-              <span className="tabular-nums">{odds.toFixed(2)}x</span>
-            </div>
-            <div className="flex justify-between border-t border-border pt-3">
-              <span className="font-medium">Potential win</span>
-              <span className="font-bold tabular-nums text-accent">{inr(payout)}</span>
-            </div>
-            <p className="rounded-xl bg-warning/10 p-3 text-xs text-warning">
-              Bets can&apos;t be cancelled after confirmation.
-            </p>
-          </div>
-        )}
-      </Modal>
-
-      <Modal
+      <BettingExpiredModal
         open={bettingExpired}
         onClose={() => router.replace("/user/matches")}
-        title="Betting Time Finished"
-        footer={
-          <Button
-            className="w-full"
-            onClick={() => router.replace("/user/matches")}
-          >
-            Explore More Matches
-          </Button>
-        }
-      >
-        <div className="flex flex-col items-center py-5 text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-warning/10">
-            <Clock className="h-7 w-7 text-warning" />
-          </div>
-
-          <p className="text-sm text-muted">
-            The betting time for this match has ended.
-            Explore more matches to place your next bet.
-          </p>
-        </div>
-      </Modal>
+      />
     </>
   );
 }

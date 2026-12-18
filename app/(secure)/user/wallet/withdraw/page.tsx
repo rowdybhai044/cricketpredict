@@ -6,12 +6,6 @@ import { Landmark, Smartphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
-import { PageHeader } from "@/components/user/page-header";
-
 import { LIMITS } from "@/constants";
 import { cn, inr } from "@/lib/utils";
 import {
@@ -19,6 +13,12 @@ import {
   makeWithdrawAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/user/page-header";
+import { WithdrawConfirmationModal } from "@/components/user/withdraw-confirmation-modal";
 
 export default function Withdraw() {
   const dispatch = useAppDispatch();
@@ -335,38 +335,16 @@ export default function Withdraw() {
         </Button>
       </div>
 
-      <Modal
+      <WithdrawConfirmationModal
         open={confirm}
-        onClose={() => {
-          if (!withdrawLoading) setConfirm(false);
-        }}
-        title="Confirm withdrawal"
-        description={`${inr(amt, false)} will be sent to your ${method === "upi" ? upi : `${bank} account`
-          } after review.`}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              className="flex-1"
-              disabled={withdrawLoading}
-              onClick={() => setConfirm(false)}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              className="flex-1"
-              loading={withdrawLoading}
-              disabled={withdrawLoading}
-              onClick={submit}
-            >
-              Confirm
-            </Button>
-          </>
-        }
-      >
-        <span />
-      </Modal>
+        loading={withdrawLoading}
+        amount={amt}
+        method={method}
+        upi={upi}
+        bank={bank}
+        onClose={() => setConfirm(false)}
+        onConfirm={submit}
+      />
     </>
   );
 }
