@@ -12,6 +12,7 @@ import { MATCHES } from "@/constants";
 import { clearGetAllMatchesAction, getAllMatchesAction } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetAllMatchesResponse } from "@/types/matches/responses";
+import { PageHeader } from "@/components/user/page-header";
 
 export default function Matches() {
   const dispatch = useAppDispatch()
@@ -58,20 +59,7 @@ export default function Matches() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/85 px-4 py-3 pt-safe backdrop-blur">
-        <span className="text-xl font-bold tracking-tight">
-          Toss<span className="text-primary">Win</span>
-        </span>
-        <div className="flex items-center gap-2">
-          <WalletChip />
-          <button
-            aria-label="Notifications"
-            className="rounded-full p-2 text-muted hover:bg-elevated"
-          >
-            <Bell className="h-5 w-5" />
-          </button>
-        </div>
-      </header>
+      <PageHeader back={false} />
 
       <div className="space-y-4 px-4 pt-5">
         <div>
