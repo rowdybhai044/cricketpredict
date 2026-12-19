@@ -13,6 +13,7 @@ const ADMIN_ALLOWED_ROLES = [Admin_Role] as const;
 
 const nav = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/teams", label: "Teams", icon: CircleDot },
   { href: "/admin/matches", label: "Matches", icon: CircleDot },
   { href: "/admin/deposits", label: "Deposits", icon: ArrowDownToLine },
   { href: "/admin/withdrawals", label: "Withdrawals", icon: ArrowUpFromLine },

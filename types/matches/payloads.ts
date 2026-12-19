@@ -1,3 +1,13 @@
+// Teams
+export interface GetAllTeamsPayload {
+    endPoint?: string;
+}
+
+export interface GetTeamByIDPayload {
+    endPoint?: string;
+}
+
+// Matches
 export interface GetAllMatchesPayload {
     endPoint?: string;
 }

@@ -29,6 +29,12 @@ export const FORGOT_PASSWORD_SEND_OTP = "/api/auth/forgot-password/send-otp/";
 export const FORGOT_PASSWORD_RESET = "/api/auth/forgot-password/reset/";
 export const PROFILE = "/api/auth/profile/";
 
+// Teams
+export const TEAMS = "/api/matches/teams/";
+export const TEAM_BY_ID = "/api/matches/teams/";
+export const CREATE_TEAM = "/api/matches/teams/";
+export const EDIT_TEAM = "/api/matches/teams/";
+
 // Matches
 export const MATCHES = "/api/matches/";
 export const MATCH_BY_ID = "/api/matches/";

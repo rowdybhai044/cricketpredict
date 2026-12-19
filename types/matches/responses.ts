@@ -1,3 +1,42 @@
+// Teams
+export interface TeamData {
+    id: number;
+    name: string;
+    short_name: string;
+    league: string;
+    image: string;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface GetAllTeamsResponse {
+    success: boolean;
+    message: string;
+    count: number;
+    next: string;
+    previous: string;
+    results: TeamData[];
+}
+
+export interface GetTeamByIDResponse {
+    success: boolean;
+    data: TeamData;
+}
+
+export interface CreateTeamResponse {
+    success: boolean;
+    message: string;
+    team: TeamData;
+}
+
+export interface EditTeamResponse {
+    success: boolean;
+    message: string;
+    team: TeamData;
+}
+
+// Matches
 export interface MatchData {
     id: number;
     title: string;

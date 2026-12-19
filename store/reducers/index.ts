@@ -41,6 +41,12 @@ import createAdminReducer from "../slices/admin-create";
 import userStatusReducer from "../slices/admin-user-status";
 import adminDashboardReducer from "../slices/admin-dashboard";
 
+// Teams
+import getAllTeamsReducer from "../slices/teams-get";
+import getTeamByIDReducer from "../slices/team-by-id";
+import createTeamReducer from "../slices/team-create";
+import editTeamReducer from "../slices/team-edit";
+
 const rootReducer = combineReducers({
   loginPasswordReducer, loginSendOTPReducer, signUpSendOTPReducer,
   verifyOTPReducer, resendOTPReducer,
@@ -57,6 +63,7 @@ const rootReducer = combineReducers({
   getAllUsersReducer, getUserByIDReducer,
   createAdminReducer, updateAdminReducer, userStatusReducer,
   adminDashboardReducer,
+  getAllTeamsReducer, getTeamByIDReducer, createTeamReducer, editTeamReducer,
 });
 
 export default rootReducer;

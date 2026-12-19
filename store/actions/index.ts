@@ -40,6 +40,12 @@ import { userStatusAction, clearUserStatusAction } from "../slices/admin-user-st
 
 import { adminDashboardAction, clearAdminDashboardAction } from "../slices/admin-dashboard";
 
+// Teams
+import { getAllTeamsAction, clearGetAllTeamsAction } from "../slices/teams-get";
+import { getTeamByIDAction, clearGetTeamByIDAction } from "../slices/team-by-id";
+import { createTeamAction, clearCreateTeamAction } from "../slices/team-create";
+import { editTeamAction, clearEditTeamAction } from "../slices/team-edit";
+
 export {
   loginPasswordAction, clearLoginPasswordAction,
   loginSendOTPAction, clearLoginSendOTPAction,
@@ -81,4 +87,9 @@ export {
   userStatusAction, clearUserStatusAction,
 
   adminDashboardAction, clearAdminDashboardAction,
+
+  getAllTeamsAction, clearGetAllTeamsAction,
+  getTeamByIDAction, clearGetTeamByIDAction,
+  createTeamAction, clearCreateTeamAction,
+  editTeamAction, clearEditTeamAction,
 }
