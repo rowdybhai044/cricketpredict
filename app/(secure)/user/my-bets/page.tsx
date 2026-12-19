@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Ticket } from "lucide-react";
@@ -10,6 +11,7 @@ import { MyBetsResponse } from "@/types/matches/responses";
 
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
+import { Pagination } from "@/components/common/pagination";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,11 +27,16 @@ type BetTab =
   | "cancelled"
   | "refunded";
 
+const PAGE_SIZE = 10;
+
 export default function MyBets() {
-  const dispatch = useAppDispatch()
-  const [error, setError] = useState('');
-  const [bets, setBets] = useState<MyBetsResponse['bets']>()
+  const dispatch = useAppDispatch();
+
+  const [error, setError] = useState("");
+  const [bets, setBets] = useState<MyBetsResponse["results"]>([]);
+  const [total, setTotal] = useState(0);
   const [tab, setTab] = useState<BetTab>("all");
+  const [page, setPage] = useState(1);
 
   const {
     loading: myBetsLoading,
@@ -38,54 +45,74 @@ export default function MyBets() {
     errorInfo: myBetsErrorInfo,
   } = useAppSelector((state) => state.myBetsReducer);
 
-  // handle success data
+  // Fetch bets
   useEffect(() => {
-    if (myBetsSuccessData) {
-      const betData = myBetsSuccessData.bets || [];
-      setBets(betData)
-      dispatch(clearMyBetsAction())
+    setError("");
+
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(PAGE_SIZE),
+    });
+
+    if (tab !== "all") {
+      params.set("status", tab);
     }
-  }, [myBetsSuccessData, dispatch])
 
-  // handle errors
+    dispatch(
+      myBetsAction({
+        endPoint: `/api/matches/my-bets/?${params.toString()}`,
+      })
+    );
+
+    return () => {
+      dispatch(clearMyBetsAction());
+    };
+  }, [dispatch, page, tab]);
+
+  // Handle success
   useEffect(() => {
-    if (myBetsError) {
-      if (myBetsErrorInfo) {
-        setError(myBetsErrorInfo)
-      } else {
-        setError("Unable to fetch matches. Please try again.")
-      }
-    }
-  }, [myBetsError, myBetsErrorInfo])
+    if (!myBetsSuccessData) return;
 
+    setBets(myBetsSuccessData.results || []);
+    setTotal(myBetsSuccessData.count || 0);
+    setError("");
+
+    dispatch(clearMyBetsAction());
+  }, [myBetsSuccessData, dispatch]);
+
+  // Handle error
   useEffect(() => {
-    dispatch(myBetsAction({}))
-  }, [dispatch])
+    if (!myBetsError) return;
 
-  const count = (k: BetTab) =>
-    k === "all"
-      ? bets?.length
-      : bets?.filter((b) => b.status === k).length;
+    setError(
+      myBetsErrorInfo || "Unable to fetch bets. Please try again."
+    );
 
-  const betsList = bets?.filter(
-    (b) => tab === "all" || b.status === tab
-  );
+    dispatch(clearMyBetsAction());
+  }, [myBetsError, myBetsErrorInfo, dispatch]);
+
+  const handleTabChange = (value: BetTab) => {
+    setTab(value);
+    setPage(1);
+  };
 
   return (
     <>
       <PageHeader title="My bets" back={false} />
+
       <div className="space-y-4 px-4 pt-4">
         <Chips
           value={tab}
-          onChange={setTab}
+          onChange={handleTabChange}
           items={(
             ["all", "pending", "won", "lost", "cancelled", "refunded"] as const
           ).map((k) => ({
             value: k,
-            label: `${k[0].toUpperCase()}${k.slice(1)} (${count(k)})`,
+            label: `${k[0].toUpperCase()}${k.slice(1)}`,
           }))}
         />
-        {myBetsLoading && !bets ? (
+
+        {myBetsLoading ? (
           <div className="space-y-3" role="status" aria-label="Loading bets">
             {[0, 1, 2].map((i) => (
               <Card key={i} className="space-y-4 p-4">
@@ -108,24 +135,25 @@ export default function MyBets() {
             description={error}
             onRetry={() => {
               setError("");
-              dispatch(myBetsAction({}));
+              dispatch(
+                myBetsAction({
+                  endPoint: `/api/matches/my-bets/?page=${page}&page_size=${PAGE_SIZE}${tab !== "all" ? `&status=${tab}` : ""
+                    }`,
+                })
+              );
             }}
           />
-        ) : betsList?.length === 0 ? (
+        ) : bets.length === 0 ? (
           <EmptyState
             icon={<Ticket className="h-7 w-7" />}
-            title={
-              bets?.length === 0
-                ? "No bets yet"
-                : "No bets in this category"
-            }
+            title={total === 0 ? "No bets yet" : "No bets in this category"}
             hint={
-              bets?.length === 0
+              total === 0
                 ? "Pick a match and predict the toss to get started."
                 : "Try selecting another status to see your bets."
             }
             action={
-              bets?.length === 0 ? (
+              total === 0 ? (
                 <Link href="/user/matches">
                   <Button>Browse matches</Button>
                 </Link>
@@ -133,7 +161,17 @@ export default function MyBets() {
             }
           />
         ) : (
-          betsList && <MyBetsList bets={betsList} />
+          <MyBetsList bets={bets} />
+        )}
+
+        {!myBetsLoading && !error && (
+          <Pagination
+            page={page}
+            total={total}
+            pageSize={PAGE_SIZE}
+            itemLabel="bets"
+            onPageChange={setPage}
+          />
         )}
       </div>
     </>

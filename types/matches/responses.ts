@@ -14,8 +14,8 @@ export interface GetAllTeamsResponse {
     success: boolean;
     message: string;
     count: number;
-    next: string;
-    previous: string;
+    next: string | null;
+    previous: string | null;
     results: TeamData[];
 }
 
@@ -46,6 +46,10 @@ export interface MatchData {
     team_a_code: string;
     team_b: string;
     team_b_code: string;
+    team_a_ref: number;
+    team_a_details: TeamData;
+    team_b_ref: number;
+    team_b_details: TeamData;
     option_a: string;
     option_b: string;
     odds_a: string;
@@ -69,8 +73,8 @@ export interface GetAllMatchesResponse {
     success: boolean;
     message: string;
     count: number;
-    next: string;
-    previous: string;
+    next: string | null;
+    previous: string | null;
     results: MatchData[];
 }
 
@@ -122,7 +126,11 @@ export interface BetData {
 
 export interface MyBetsResponse {
     success: boolean;
-    bets: BetData[];
+    message: string;
+    count: number;
+    next: string | null;
+    previous: string | null;
+    results: BetData[];
 }
 
 export interface PlaceBetResponse {
@@ -188,13 +196,12 @@ export interface Transaction {
 }
 
 export interface TransactionsResponse {
+    success: boolean;
+    message: string;
     count: number;
-    next: number | null;
-    previous: number | null;
-    results: {
-        success: boolean;
-        transactions: Transaction[];
-    };
+    next: string | null;
+    previous: string | null;
+    results: Transaction[];
 }
 
 export interface MakeDepositResponse {

@@ -9,7 +9,7 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
 interface Props {
-  bets: MyBetsResponse["bets"];
+  bets: MyBetsResponse["results"];
 }
 
 export function MyBetsList({ bets }: Props) {

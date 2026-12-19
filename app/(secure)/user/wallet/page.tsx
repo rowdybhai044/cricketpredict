@@ -24,7 +24,7 @@ export default function Wallet() {
   const dispatch = useAppDispatch()
   const wallet = Number(localStorage.getItem("wallet"));
   const [error, setError] = useState('');
-  const [transactions, setTransactions] = useState<TransactionsResponse['results']['transactions']>()
+  const [transactions, setTransactions] = useState<TransactionsResponse['results']>()
 
   const {
     loading: transactionsLoading,
@@ -36,7 +36,7 @@ export default function Wallet() {
   // handle success data
   useEffect(() => {
     if (transactionsSuccessData) {
-      const data = transactionsSuccessData?.results?.transactions || [];
+      const data = transactionsSuccessData?.results || [];
       setTransactions(data)
       setError("");
       dispatch(clearTransactionsAction())
