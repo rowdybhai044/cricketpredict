@@ -1,15 +1,20 @@
 
 "use client";
 
+import Image from "next/image";
+
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import type { TeamData } from "@/types/matches/responses";
 import type { MatchForm } from "./types";
 
 type Props = {
   form: MatchForm | null;
   errors: Record<string, string>;
   saving: boolean;
+  teams: TeamData[];
+  teamsLoading: boolean;
   onClose: () => void;
   onChange: (values: Partial<MatchForm>) => void;
   onSubmit: () => void;
@@ -19,10 +24,69 @@ export function MatchFormModal({
   form,
   errors,
   saving,
+  teams,
+  teamsLoading,
   onClose,
   onChange,
   onSubmit,
 }: Props) {
+  const selectedTeamA = teams.find(
+    (team) => String(team.id) === form?.teamAId
+  );
+
+  const selectedTeamB = teams.find(
+    (team) => String(team.id) === form?.teamBId
+  );
+
+  const renderTeamSelect = (
+    label: string,
+    value: string,
+    error: string | undefined,
+    excludeId: string,
+    onSelect: (value: string) => void,
+    selectedTeam?: TeamData
+  ) => (
+    <Field label={label} error={error}>
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
+          {selectedTeam?.image ? (
+            <Image
+              src={selectedTeam.image}
+              alt={selectedTeam.name}
+              width={44}
+              height={44}
+              unoptimized
+              className="h-full w-full object-contain p-1"
+            />
+          ) : (
+            <span className="text-xs font-semibold text-muted-foreground">
+              {selectedTeam?.short_name || "TEAM"}
+            </span>
+          )}
+        </div>
+
+        <select
+          value={value}
+          disabled={teamsLoading || saving}
+          onChange={(e) => onSelect(e.target.value)}
+          className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary disabled:opacity-50"
+        >
+          <option value="">
+            {teamsLoading ? "Loading teams..." : "Select team"}
+          </option>
+
+          {teams
+            .filter((team) => String(team.id) !== excludeId)
+            .map((team) => (
+              <option key={team.id} value={String(team.id)}>
+                {team.name} ({team.short_name})
+              </option>
+            ))}
+        </select>
+      </div>
+    </Field>
+  );
+
   return (
     <Modal
       open={!!form}
@@ -43,7 +107,7 @@ export function MatchFormModal({
           <Button
             className="flex-1"
             loading={saving}
-            disabled={saving}
+            disabled={saving || teamsLoading || teams.length === 0}
             onClick={onSubmit}
           >
             {form?.id ? "Update match" : "Create match"}
@@ -61,45 +125,23 @@ export function MatchFormModal({
             />
           </Field>
 
-          <div className="grid grid-cols-[1fr_88px] gap-3">
-            <Field label="Team A" error={errors.aName}>
-              <Input
-                value={form.aName}
-                onChange={(e) => onChange({ aName: e.target.value })}
-                placeholder="India"
-              />
-            </Field>
+          {renderTeamSelect(
+            "Team A",
+            form.teamAId,
+            errors.teamAId,
+            form.teamBId,
+            (value) => onChange({ teamAId: value }),
+            selectedTeamA
+          )}
 
-            <Field label="Code" error={errors.aCode}>
-              <Input
-                maxLength={4}
-                className="uppercase"
-                value={form.aCode}
-                onChange={(e) => onChange({ aCode: e.target.value })}
-                placeholder="IND"
-              />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-[1fr_88px] gap-3">
-            <Field label="Team B" error={errors.bName}>
-              <Input
-                value={form.bName}
-                onChange={(e) => onChange({ bName: e.target.value })}
-                placeholder="Australia"
-              />
-            </Field>
-
-            <Field label="Code" error={errors.bCode}>
-              <Input
-                maxLength={4}
-                className="uppercase"
-                value={form.bCode}
-                onChange={(e) => onChange({ bCode: e.target.value })}
-                placeholder="AUS"
-              />
-            </Field>
-          </div>
+          {renderTeamSelect(
+            "Team B",
+            form.teamBId,
+            errors.teamBId,
+            form.teamAId,
+            (value) => onChange({ teamBId: value }),
+            selectedTeamB
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Odds · Team A" error={errors.oddsA}>
@@ -128,7 +170,7 @@ export function MatchFormModal({
               <Input
                 value={form.tournament}
                 onChange={(e) => onChange({ tournament: e.target.value })}
-                placeholder="ODI Series"
+                placeholder="Indian Premier League"
               />
             </Field>
 
@@ -136,7 +178,7 @@ export function MatchFormModal({
               <Input
                 value={form.format}
                 onChange={(e) => onChange({ format: e.target.value })}
-                placeholder="ODI"
+                placeholder="T20"
               />
             </Field>
           </div>

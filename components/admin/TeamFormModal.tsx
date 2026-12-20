@@ -149,15 +149,15 @@ export function TeamFormModal({
               <div className="min-w-0 flex-1">
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,.jpg,.jpeg,.png"
+                  accept="image/png,image/jpeg,.jpg,.jpeg,.png,.webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0] || null;
 
                     if (
                       file &&
-                      !["image/jpeg", "image/png"].includes(file.type)
+                      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
                     ) {
-                      toast.error("Only JPG and PNG images are allowed.");
+                      toast.error("Only JPG,PNG and WEBP images are allowed.");
                       e.target.value = "";
                       return;
                     }

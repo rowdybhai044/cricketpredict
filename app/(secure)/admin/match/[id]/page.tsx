@@ -19,7 +19,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { BETS_BY_MATCH, MATCHES } from "@/constants";
+import { BETS_BY_MATCH, MATCHES, TEAMS } from "@/constants";
 import { formatDateTime, inr } from "@/lib/utils";
 import {
   betsByMatchAction,
@@ -32,11 +32,14 @@ import {
   editMatchAction,
   getMatchByIDAction,
   refundMatchBetsAction,
+  getAllTeamsAction,
+  clearGetAllTeamsAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type {
   BetsByMatchResponse,
   GetMatchByIDResponse,
+  TeamData,
 } from "@/types/matches/responses";
 
 import { EmptyState } from "@/components/common/empty-state";
@@ -60,12 +63,14 @@ const PAGE_SIZE = 5;
 function TeamPanel({
   code,
   name,
+  image,
   option,
   odds,
   isWinner,
 }: {
   code: string;
   name: string;
+  image: string | null;
   option: string;
   odds: string | number;
   isWinner: boolean;
@@ -73,8 +78,8 @@ function TeamPanel({
   return (
     <div
       className={`relative min-w-0 rounded-2xl border p-3 text-center transition-colors sm:p-5 ${isWinner
-        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-        : "border-border bg-elevated/60"
+          ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+          : "border-border bg-elevated/60"
         }`}
     >
       {isWinner && (
@@ -84,11 +89,24 @@ function TeamPanel({
         </span>
       )}
 
-      <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-surface text-lg font-extrabold tracking-wide shadow-sm ring-1 ring-border sm:size-20 sm:text-2xl">
-        {code}
+      <div className="mx-auto flex size-14 items-center justify-center overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-border sm:size-20">
+        {image ? (
+          <img
+            src={image}
+            alt={`${name} logo`}
+            className="size-full object-contain p-1"
+          />
+        ) : (
+          <span className="text-lg font-extrabold tracking-wide sm:text-2xl">
+            {code}
+          </span>
+        )}
       </div>
 
-      <h2 className="mt-3 break-words text-sm font-bold sm:text-lg">{name}</h2>
+      <h2 className="mt-3 break-words text-sm font-bold sm:text-lg">
+        {name}
+      </h2>
+
       <p className="mt-0.5 truncate text-xs text-muted">{option}</p>
 
       <span className="mt-3 inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
@@ -141,6 +159,13 @@ export default function AdminMatchDetailsPage() {
     error: betsError,
     errorInfo: betsErrorInfo,
   } = useAppSelector((state) => state.betsByMatchReducer);
+
+  const {
+    loading: teamsLoading,
+    successData: teamsData,
+  } = useAppSelector((state) => state.getAllTeamsReducer);
+
+  const teams: TeamData[] = teamsData?.results || [];
 
   const matchResponse = matchSuccessData as GetMatchByIDResponse | null;
   const match = matchResponse?.data;
@@ -201,17 +226,18 @@ export default function AdminMatchDetailsPage() {
 
   const openEdit = (m: Match) => {
     setErrors({});
+
     setForm({
       id: m.id,
       title: m.title,
-      aName: m.team_a,
-      aCode: m.team_a_code,
-      bName: m.team_b,
-      bCode: m.team_b_code,
+      teamAId: String(m.team_a_details?.id ?? m.team_a_ref ?? ""),
+      teamBId: String(m.team_b_details?.id ?? m.team_b_ref ?? ""),
       oddsA: String(m.odds_a),
       oddsB: String(m.odds_b),
       startTime: m.start_time.slice(0, 16),
-      betCloseTime: m.bet_close_time ? m.bet_close_time.slice(0, 16) : "",
+      betCloseTime: m.bet_close_time
+        ? m.bet_close_time.slice(0, 16)
+        : "",
       tournament: m.league_name,
       format: m.game_type,
     });
@@ -222,14 +248,24 @@ export default function AdminMatchDetailsPage() {
 
     const e: Record<string, string> = {};
 
-    if (!form.aName.trim()) e.aName = "Enter Team A name.";
-    if (!form.bName.trim()) e.bName = "Enter Team B name.";
-    if (!form.aCode.trim()) e.aCode = "Add a short code.";
-    if (!form.bCode.trim()) e.bCode = "Add a short code.";
+    if (!form.teamAId) e.teamAId = "Select Team A.";
+    if (!form.teamBId) e.teamBId = "Select Team B.";
+
+    if (form.teamAId && form.teamAId === form.teamBId) {
+      e.teamBId = "Select two different teams.";
+    }
+
     if (!form.tournament.trim()) e.tournament = "Enter league name.";
     if (!form.format.trim()) e.format = "Enter match format.";
-    if (!(Number(form.oddsA) >= 1.01)) e.oddsA = "Odds must be at least 1.01.";
-    if (!(Number(form.oddsB) >= 1.01)) e.oddsB = "Odds must be at least 1.01.";
+
+    if (!(Number(form.oddsA) >= 1.01)) {
+      e.oddsA = "Odds must be at least 1.01.";
+    }
+
+    if (!(Number(form.oddsB) >= 1.01)) {
+      e.oddsB = "Odds must be at least 1.01.";
+    }
+
     if (!form.startTime) e.startTime = "Pick a start time.";
     if (!form.betCloseTime) e.betCloseTime = "Pick bet closing time.";
 
@@ -238,29 +274,42 @@ export default function AdminMatchDetailsPage() {
       form.betCloseTime &&
       new Date(form.betCloseTime) >= new Date(form.startTime)
     ) {
-      e.betCloseTime = "Bet closing time must be before match start time.";
+      e.betCloseTime =
+        "Bet closing time must be before match start time.";
     }
 
     setErrors(e);
+
     if (Object.keys(e).length) return;
 
+    const teamA = teams.find(
+      (team) => String(team.id) === form.teamAId
+    );
+
+    const teamB = teams.find(
+      (team) => String(team.id) === form.teamBId
+    );
+
     const payload = {
-      title: form.title.trim() || `${form.aName.trim()} vs ${form.bName.trim()}`,
+      title:
+        form.title.trim() ||
+        `${teamA?.name || ""} vs ${teamB?.name || ""}`,
       league_name: form.tournament.trim(),
       game_type: form.format.trim(),
-      team_a: form.aName.trim(),
-      team_a_code: form.aCode.trim().toUpperCase(),
-      team_b: form.bName.trim(),
-      team_b_code: form.bCode.trim().toUpperCase(),
-      option_a: form.aName.trim(),
-      option_b: form.bName.trim(),
+      team_a_ref: Number(form.teamAId),
+      team_b_ref: Number(form.teamBId),
       odds_a: form.oddsA,
       odds_b: form.oddsB,
       start_time: new Date(form.startTime).toISOString(),
       bet_close_time: new Date(form.betCloseTime).toISOString(),
     };
 
-    dispatch(editMatchAction({ endPoint: `${MATCHES}${id}/`, ...payload }));
+    dispatch(
+      editMatchAction({
+        endPoint: `${MATCHES}${id}/`,
+        ...payload,
+      })
+    );
   };
 
   const handleSetWinner = (m: Match) => {
@@ -297,6 +346,18 @@ export default function AdminMatchDetailsPage() {
     if (!cancelFor) return;
     dispatch(refundMatchBetsAction({ endPoint: `${MATCHES}${id}/refund-bets/` }));
   };
+
+  useEffect(() => {
+    dispatch(
+      getAllTeamsAction({
+        endPoint: `${TEAMS}?page=1&page_size=50`,
+      })
+    );
+
+    return () => {
+      dispatch(clearGetAllTeamsAction());
+    };
+  }, [dispatch]);
 
   // Edit match / winner success
   useEffect(() => {
@@ -516,8 +577,9 @@ export default function AdminMatchDetailsPage() {
 
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-6 pt-8 sm:gap-4 sm:px-8">
           <TeamPanel
-            code={match.team_a_code}
-            name={match.team_a}
+            code={match.team_a_details?.short_name || match.team_a_code}
+            name={match.team_a_details?.name || match.team_a}
+            image={match.team_a_details?.image || null}
             option={match.option_a}
             odds={match.odds_a}
             isWinner={isCompleted && match.winner === "option_a"}
@@ -528,8 +590,9 @@ export default function AdminMatchDetailsPage() {
           </span>
 
           <TeamPanel
-            code={match.team_b_code}
-            name={match.team_b}
+            code={match.team_b_details?.short_name || match.team_b_code}
+            name={match.team_b_details?.name || match.team_b}
+            image={match.team_b_details?.image || null}
             option={match.option_b}
             odds={match.odds_b}
             isWinner={isCompleted && match.winner === "option_b"}
@@ -771,6 +834,8 @@ export default function AdminMatchDetailsPage() {
         form={form}
         errors={errors}
         saving={saving}
+        teams={teams}
+        teamsLoading={teamsLoading}
         onClose={() => setForm(null)}
         onChange={up}
         onSubmit={submit}

@@ -1,4 +1,3 @@
-
 import type { GetAllMatchesResponse } from "@/types/matches/responses";
 
 export type Match = GetAllMatchesResponse["results"][number];
@@ -6,10 +5,8 @@ export type Match = GetAllMatchesResponse["results"][number];
 export type MatchForm = {
     id?: number;
     title: string;
-    aName: string;
-    aCode: string;
-    bName: string;
-    bCode: string;
+    teamAId: string;
+    teamBId: string;
     oddsA: string;
     oddsB: string;
     startTime: string;
@@ -20,10 +17,8 @@ export type MatchForm = {
 
 export const emptyForm: MatchForm = {
     title: "",
-    aName: "",
-    aCode: "",
-    bName: "",
-    bCode: "",
+    teamAId: "",
+    teamBId: "",
     oddsA: "1.95",
     oddsB: "1.95",
     startTime: "",

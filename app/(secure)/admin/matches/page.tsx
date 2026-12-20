@@ -25,7 +25,11 @@ import {
   editMatchAction,
   getAllMatchesAction,
   refundMatchBetsAction,
+  clearGetAllTeamsAction,
+  getAllTeamsAction,
 } from "@/store/actions";
+import type { TeamData } from "@/types/matches/responses";
+import { TEAMS } from "@/constants";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { GetAllMatchesResponse } from "@/types/matches/responses";
 
@@ -47,6 +51,7 @@ import { Skeleton } from "@/components/skeletons/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/ui/tabs";
+import { Pagination } from "@/components/common/pagination";
 
 
 type F =
@@ -63,6 +68,11 @@ export default function AdminMatches() {
   const [filter, setFilter] = useState<F>("all");
   const [error, setError] = useState("");
   const [matches, setMatches] = useState<GetAllMatchesResponse["results"]>([]);
+
+  const PAGE_SIZE = 10;
+
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   const [form, setForm] = useState<MatchForm | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -115,11 +125,50 @@ export default function AdminMatches() {
     errorInfo: refundMatchBetsErrorInfo,
   } = useAppSelector((state) => state.refundMatchBetsReducer);
 
+  const {
+    loading: teamsLoading,
+    successData: teamsData,
+    error: teamsError,
+  } = useAppSelector((state) => state.getAllTeamsReducer);
+
+  const teams: TeamData[] = teamsData?.results || [];
+
+  const matchesEndpoint = useMemo(() => {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(PAGE_SIZE),
+    });
+
+    if (filter !== "all") {
+      params.set("status", filter);
+    }
+
+    return `${MATCHES}?${params.toString()}`;
+  }, [page, filter]);
+
+  useEffect(() => {
+    dispatch(
+      getAllTeamsAction({
+        endPoint: `${TEAMS}?page=1&page_size=50`,
+      })
+    );
+
+    return () => {
+      dispatch(clearGetAllTeamsAction());
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (teamsError) {
+      toast.error("Unable to load teams. Please try again.");
+    }
+  }, [teamsError]);
+
   const saving = createMatchLoading || editMatchLoading;
 
   const stats = useMemo(
     () => ({
-      total: matches.length,
+      total,
       live: matches.filter((m) => m.status === "LIVE").length,
       upcoming: matches.filter((m) => m.status === "UPCOMING").length,
       completed: matches.filter((m) => m.status === "COMPLETED").length,
@@ -130,7 +179,7 @@ export default function AdminMatches() {
   const refetch = () =>
     dispatch(
       getAllMatchesAction({
-        endPoint: filter === "all" ? MATCHES : `${MATCHES}?status=${filter}`,
+        endPoint: matchesEndpoint,
       })
     );
 
@@ -148,10 +197,8 @@ export default function AdminMatches() {
     setForm({
       id: m.id,
       title: m.title,
-      aName: m.team_a,
-      aCode: m.team_a_code,
-      bName: m.team_b,
-      bCode: m.team_b_code,
+      teamAId: String(m.team_a_details?.id ?? ""),
+      teamBId: String(m.team_b_details?.id ?? ""),
       oddsA: String(m.odds_a),
       oddsB: String(m.odds_b),
       startTime: m.start_time.slice(0, 16),
@@ -167,11 +214,12 @@ export default function AdminMatches() {
     if (!form) return;
 
     const e: Record<string, string> = {};
+    if (!form.teamAId) e.teamAId = "Select Team A.";
+    if (!form.teamBId) e.teamBId = "Select Team B.";
 
-    if (!form.aName.trim()) e.aName = "Enter Team A name.";
-    if (!form.bName.trim()) e.bName = "Enter Team B name.";
-    if (!form.aCode.trim()) e.aCode = "Add a short code.";
-    if (!form.bCode.trim()) e.bCode = "Add a short code.";
+    if (form.teamAId && form.teamAId === form.teamBId) {
+      e.teamBId = "Select two different teams.";
+    }
     if (!form.tournament.trim()) e.tournament = "Enter league name.";
     if (!form.format.trim()) e.format = "Enter match format.";
     if (!(Number(form.oddsA) >= 1.01)) e.oddsA = "Odds must be at least 1.01.";
@@ -191,19 +239,26 @@ export default function AdminMatches() {
 
     if (Object.keys(e).length) return;
 
+    const teamA = teams.find(
+      (team) => String(team.id) === form.teamAId
+    );
+
+    const teamB = teams.find(
+      (team) => String(team.id) === form.teamBId
+    );
+
     const payload = {
       title: form.title.trim() ||
-        `${form.aName.trim()} vs ${form.bName.trim()}`,
+        `${teamA?.name || ""} vs ${teamB?.name || ""}`,
       league_name: form.tournament.trim(),
       game_type: form.format.trim(),
-      team_a: form.aName.trim(),
-      team_a_code: form.aCode.trim().toUpperCase(),
-      team_b: form.bName.trim(),
-      team_b_code: form.bCode.trim().toUpperCase(),
-      option_a: form.aName.trim(),
-      option_b: form.bName.trim(),
+
+      team_a_ref: Number(form.teamAId),
+      team_b_ref: Number(form.teamBId),
+
       odds_a: form.oddsA,
       odds_b: form.oddsB,
+
       start_time: new Date(form.startTime).toISOString(),
       bet_close_time: new Date(form.betCloseTime).toISOString(),
     };
@@ -280,13 +335,13 @@ export default function AdminMatches() {
       setForm(null);
 
       dispatch(clearCreateMatchAction());
-      dispatch(getAllMatchesAction({
-        endPoint: filter === "all"
-          ? MATCHES
-          : `${MATCHES}?status=${filter}`,
-      }));
+      dispatch(
+        getAllMatchesAction({
+          endPoint: matchesEndpoint,
+        })
+      );
     }
-  }, [createMatchSuccessData, dispatch, filter]);
+  }, [createMatchSuccessData, dispatch, matchesEndpoint]);
 
   useEffect(() => {
     if (!editMatchSuccessData) return;
@@ -304,11 +359,10 @@ export default function AdminMatches() {
 
     dispatch(
       getAllMatchesAction({
-        endPoint:
-          filter === "all" ? MATCHES : `${MATCHES}?status=${filter}`,
+        endPoint: matchesEndpoint,
       })
     );
-  }, [editMatchSuccessData, resultFor, dispatch, filter]);
+  }, [editMatchSuccessData, resultFor, dispatch, matchesEndpoint]);
 
   // Cancellation success
   useEffect(() => {
@@ -324,13 +378,10 @@ export default function AdminMatches() {
 
     dispatch(
       getAllMatchesAction({
-        endPoint:
-          filter === "all"
-            ? MATCHES
-            : `${MATCHES}?status=${filter}`,
+        endPoint: matchesEndpoint,
       })
     );
-  }, [cancelMatchSuccessData, dispatch, filter]);
+  }, [cancelMatchSuccessData, dispatch, matchesEndpoint]);
 
   // Cancellation error
   useEffect(() => {
@@ -367,13 +418,10 @@ export default function AdminMatches() {
 
     dispatch(
       getAllMatchesAction({
-        endPoint:
-          filter === "all"
-            ? MATCHES
-            : `${MATCHES}?status=${filter}`,
+        endPoint: matchesEndpoint,
       })
     );
-  }, [refundMatchBetsSuccessData, dispatch, filter]);
+  }, [refundMatchBetsSuccessData, dispatch, matchesEndpoint]);
 
   // Refund error
   useEffect(() => {
@@ -408,22 +456,20 @@ export default function AdminMatches() {
 
     dispatch(
       getAllMatchesAction({
-        endPoint:
-          filter === "all"
-            ? MATCHES
-            : `${MATCHES}?status=${filter}`,
+        endPoint: matchesEndpoint,
       })
     );
 
     return () => {
       dispatch(clearGetAllMatchesAction());
     };
-  }, [dispatch, filter]);
+  }, [dispatch, matchesEndpoint]);
 
   // Handle successful response
   useEffect(() => {
     if (getAllMatchesSuccessData) {
       setMatches(getAllMatchesSuccessData.results || []);
+      setTotal(getAllMatchesSuccessData.count || 0);
     }
   }, [getAllMatchesSuccessData]);
 
@@ -473,7 +519,10 @@ export default function AdminMatches() {
 
       <Chips<F>
         value={filter}
-        onChange={setFilter}
+        onChange={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
         items={[
           { value: "all", label: "All" },
           { value: "UPCOMING", label: "Upcoming" },
@@ -517,18 +566,29 @@ export default function AdminMatches() {
             </Card>
           ) : (
             <>
-              <MatchTable
-                matches={matches}
-                onEdit={openEdit}
-                onSetWinner={handleSetWinner}
-                onCancel={handleCancel}
-              />
-              <MatchCard
-                matches={matches}
-                onEdit={openEdit}
-                onSetWinner={handleSetWinner}
-                onCancel={handleCancel}
-              />
+              <>
+                <MatchTable
+                  matches={matches}
+                  onEdit={openEdit}
+                  onSetWinner={handleSetWinner}
+                  onCancel={handleCancel}
+                />
+
+                <MatchCard
+                  matches={matches}
+                  onEdit={openEdit}
+                  onSetWinner={handleSetWinner}
+                  onCancel={handleCancel}
+                />
+
+                <Pagination
+                  page={page}
+                  total={total}
+                  pageSize={PAGE_SIZE}
+                  itemLabel="matches"
+                  onPageChange={setPage}
+                />
+              </>
             </>
           )}
         </motion.div>
@@ -539,6 +599,8 @@ export default function AdminMatches() {
         form={form}
         errors={errors}
         saving={saving}
+        teams={teams}
+        teamsLoading={teamsLoading}
         onClose={() => setForm(null)}
         onChange={up}
         onSubmit={submit}

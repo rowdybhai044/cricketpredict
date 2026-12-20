@@ -6,28 +6,26 @@ import {
   Info,
   Pencil,
   Plus,
-  ShieldCheck,
-  Users,
+  Users
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { TEAMS, TEAM_BY_ID, CREATE_TEAM, EDIT_TEAM } from "@/constants";
+import { EDIT_TEAM, TEAMS, TEAM_BY_ID } from "@/constants";
 import {
-  getAllTeamsAction,
+  clearCreateTeamAction,
+  clearEditTeamAction,
   clearGetAllTeamsAction,
-  getTeamByIDAction,
   clearGetTeamByIDAction,
   createTeamAction,
-  clearCreateTeamAction,
   editTeamAction,
-  clearEditTeamAction,
+  getAllTeamsAction,
+  getTeamByIDAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type {
-  TeamData,
-  GetAllTeamsResponse,
+  TeamData
 } from "@/types/matches/responses";
 
 import {
@@ -35,14 +33,16 @@ import {
   errMsg,
   listVariants,
 } from "@/components/admin/shared";
-import { EmptyState } from "@/components/common/empty-state";
-import { Skeleton } from "@/components/skeletons/skeleton";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   TeamFormModal,
   type TeamForm,
 } from "@/components/admin/TeamFormModal";
+import { EmptyState } from "@/components/common/empty-state";
+import { Pagination } from "@/components/common/pagination";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chips } from "@/components/ui/tabs";
 
 const LEAGUES = [
   { value: "IPL", label: "Indian Premier League" },
@@ -63,12 +63,30 @@ const emptyForm: TeamForm = {
   is_active: true,
 };
 
+const PAGE_SIZE = 10;
+
+const LEAGUE_FILTERS = [
+  { value: "ALL", label: "All" },
+  { value: "IPL", label: "IPL" },
+  { value: "WPL", label: "WPL" },
+  { value: "BBL", label: "BBL" },
+  { value: "SA20", label: "SA20" },
+  { value: "HUNDRED", label: "The Hundred" },
+  { value: "INTERNATIONAL", label: "International" },
+  { value: "UNDER_19", label: "Under-19" },
+];
+
+type LeagueFilter = (typeof LEAGUE_FILTERS)[number]["value"];
+
 export default function AdminTeams() {
   const dispatch = useAppDispatch();
 
   const [teams, setTeams] = useState<TeamData[]>([]);
   const [form, setForm] = useState<TeamForm | null>(null);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [league, setLeague] = useState<LeagueFilter>("ALL");
+  const [total, setTotal] = useState(0);
 
   const {
     loading: listLoading,
@@ -100,9 +118,22 @@ export default function AdminTeams() {
 
   const saving = createLoading || editLoading;
 
-  const fetchTeams = () => {
-    dispatch(getAllTeamsAction({ endPoint: TEAMS }));
-  };
+  const fetchTeams = useCallback(() => {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(PAGE_SIZE),
+    });
+
+    if (league !== "ALL") {
+      params.set("league", league);
+    }
+
+    dispatch(
+      getAllTeamsAction({
+        endPoint: `${TEAMS}?${params.toString()}`,
+      })
+    );
+  }, [dispatch, page, league]);
 
   useEffect(() => {
     fetchTeams();
@@ -113,11 +144,12 @@ export default function AdminTeams() {
       dispatch(clearCreateTeamAction());
       dispatch(clearEditTeamAction());
     };
-  }, [dispatch]);
+  }, [dispatch, fetchTeams]);
 
   useEffect(() => {
     if (listData) {
       setTeams(listData.results || []);
+      setTotal(listData.count || 0);
       setError("");
     }
   }, [listData]);
@@ -163,7 +195,7 @@ export default function AdminTeams() {
     setForm(null);
     dispatch(clearCreateTeamAction());
     fetchTeams();
-  }, [createData, dispatch]);
+  }, [createData, dispatch, fetchTeams]);
 
   useEffect(() => {
     if (!editData) return;
@@ -172,7 +204,7 @@ export default function AdminTeams() {
     setForm(null);
     dispatch(clearEditTeamAction());
     fetchTeams();
-  }, [editData, dispatch]);
+  }, [editData, dispatch, fetchTeams]);
 
   useEffect(() => {
     if (createError) {
@@ -206,31 +238,6 @@ export default function AdminTeams() {
       })
     );
   };
-
-  // const submit = () => {
-  //   if (!form) return;
-
-  //   const data = new FormData();
-  //   data.append("name", form.name.trim());
-  //   data.append("short_name", form.short_name.trim().toUpperCase());
-  //   data.append("league", form.league);
-  //   data.append("is_active", String(form.is_active));
-
-  //   if (form.image) {
-  //     data.append("image", form.image);
-  //   }
-
-  //   if (form.id) {
-  //     dispatch(
-  //       editTeamAction({
-  //         endPoint: `${EDIT_TEAM}${form.id}/`,
-  //         ...Object.fromEntries(data.entries()),
-  //       } as FormData)
-  //     );
-  //   } else {
-  //     dispatch(createTeamAction(data));
-  //   }
-  // };
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -279,21 +286,38 @@ export default function AdminTeams() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <Card className="p-4">
             <p className="text-xs text-muted-foreground">Total teams</p>
-            <p className="mt-1 text-2xl font-semibold">{teams.length}</p>
+            <p className="mt-1 text-2xl font-semibold">{total}</p>
           </Card>
+
           <Card className="p-4">
-            <p className="text-xs text-muted-foreground">Active teams</p>
+            <p className="text-xs text-muted-foreground">
+              Active on this page
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {teams.filter((team) => team.is_active).length}
             </p>
           </Card>
+
           <Card className="col-span-2 p-4 lg:col-span-1">
-            <p className="text-xs text-muted-foreground">Leagues</p>
+            <p className="text-xs text-muted-foreground">
+              Leagues on this page
+            </p>
             <p className="mt-1 text-2xl font-semibold">
               {new Set(teams.map((team) => team.league)).size}
             </p>
           </Card>
         </div>
+      )}
+
+      {!listLoading && !error && (
+        <Chips
+          items={LEAGUE_FILTERS}
+          value={league}
+          onChange={(value) => {
+            setLeague(value);
+            setPage(1);
+          }}
+        />
       )}
 
       <AnimatePresence mode="wait" initial={false}>
@@ -400,6 +424,16 @@ export default function AdminTeams() {
           )}
         </motion.div>
       </AnimatePresence>
+
+      {!listLoading && !error && total > 0 && (
+        <Pagination
+          page={page}
+          total={total}
+          pageSize={PAGE_SIZE}
+          itemLabel="teams"
+          onPageChange={setPage}
+        />
+      )}
 
       <TeamFormModal
         form={form}
