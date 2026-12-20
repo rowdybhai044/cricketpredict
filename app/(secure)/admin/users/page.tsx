@@ -1,24 +1,23 @@
-
 "use client";
 
+import { motion } from "framer-motion";
 import {
+  BadgeCheck,
   CalendarDays,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
+  Eye,
+  EyeOff,
   Pencil,
   Phone,
   Plus,
   RefreshCw,
-  Save,
-  Search,
   ShieldCheck,
   UserRound,
   Users as UsersIcon,
   Wallet,
   XCircle,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -36,18 +35,26 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 import {
-  ListSkeleton,
+  Avatar,
   PageHeader,
+  SearchInput,
+  StatTile,
   errMsg,
+  itemVariants,
+  listVariants,
 } from "@/components/admin/shared";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { Pagination } from "@/components/common/pagination";
+import { Skeleton } from "@/components/skeletons/skeleton";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { Chips } from "@/components/ui/tabs";
 import { Admin_Role, RoleType, User_Role } from "@/constants";
-import { formatDateTime, inr } from "@/lib/utils";
+import { cn, formatDateTime, inr } from "@/lib/utils";
 
 interface AdminUser {
   id: number;
@@ -93,6 +100,9 @@ interface AdminForm {
   confirm_password: string;
 }
 
+type RoleFilter = "all" | RoleType;
+type ActiveFilter = "all" | "true" | "false";
+
 const PAGE_SIZE = 10;
 
 const EMPTY_FORM: AdminForm = {
@@ -103,33 +113,75 @@ const EMPTY_FORM: AdminForm = {
   confirm_password: "",
 };
 
+function UsersSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <Card className="divide-y divide-border" role="status" aria-busy="true">
+      <span className="sr-only">Loading accounts</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-3 p-4">
+          <Skeleton variant="circle" className="size-10" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-1/4" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="ml-auto h-4 w-16" />
+            <Skeleton className="ml-auto h-5 w-14 rounded-full" />
+          </div>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+function InfoRow({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-elevated p-3">
+      <div className="rounded-lg bg-surface p-2 text-muted ring-1 ring-border">
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted">{label}</p>
+        <p className="truncate text-sm font-medium tabular-nums">{value}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminUsers() {
   const dispatch = useAppDispatch();
 
   const [search, setSearch] = useState("");
-  const [role, setRole] = useState<"all" | RoleType>("all");
-  const [activeFilter, setActiveFilter] = useState<
-    "all" | "true" | "false"
-  >("all");
-
+  const [searchKey, setSearchKey] = useState(0); // remounts SearchInput on reset
+  const [role, setRole] = useState<RoleFilter>("all");
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
   const [page, setPage] = useState(1);
+
+  const [fetchError, setFetchError] = useState("");
+  const [detailFetchError, setDetailFetchError] = useState("");
+
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
-  // Admin form
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingAdminId, setEditingAdminId] = useState<number | null>(null);
   const [form, setForm] = useState<AdminForm>(EMPTY_FORM);
+  const [formErrors, setFormErrors] = useState<Partial<Record<keyof AdminForm, string>>>({});
+  const [showPw, setShowPw] = useState(false);
 
-  // Read super admin flag
   useEffect(() => {
-    setIsSuperAdmin(
-      localStorage.getItem("isSuperAdmin") === "true"
-    );
+    setIsSuperAdmin(localStorage.getItem("isSuperAdmin") === "true");
   }, []);
 
-  // Redux: user list
   const {
     loading: listLoading,
     successData: listData,
@@ -137,7 +189,6 @@ export default function AdminUsers() {
     errorInfo: listErrorInfo,
   } = useAppSelector((state) => state.getAllUsersReducer);
 
-  // Redux: user details
   const {
     loading: detailLoading,
     successData: detailData,
@@ -145,7 +196,6 @@ export default function AdminUsers() {
     errorInfo: detailErrorInfo,
   } = useAppSelector((state) => state.getUserByIDReducer);
 
-  // Redux: account status
   const {
     loading: statusLoading,
     successData: statusData,
@@ -153,7 +203,6 @@ export default function AdminUsers() {
     errorInfo: statusErrorInfo,
   } = useAppSelector((state) => state.userStatusReducer);
 
-  // Redux: create admin
   const {
     loading: createLoading,
     successData: createData,
@@ -161,7 +210,6 @@ export default function AdminUsers() {
     errorInfo: createErrorInfo,
   } = useAppSelector((state) => state.createAdminReducer);
 
-  // Redux: update admin
   const {
     loading: updateLoading,
     successData: updateData,
@@ -169,143 +217,112 @@ export default function AdminUsers() {
     errorInfo: updateErrorInfo,
   } = useAppSelector((state) => state.updateAdminReducer);
 
-  const users: AdminUser[] =
-    (listData as AdminUserListResponse | null)?.results ?? [];
-
+  const typedList = listData as AdminUserListResponse | null;
+  const users: AdminUser[] = typedList?.results ?? [];
+  const totalCount = typedList?.count ?? 0;
   const detail: AdminUserDetail | null =
     (detailData as AdminUserDetailResponse | null)?.data ?? null;
 
-  const totalCount =
-    (listData as AdminUserListResponse | null)?.count ?? 0;
+  const formLoading = createLoading || updateLoading;
 
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-
-  // Build list endpoint
   const listEndpoint = useMemo(() => {
-    const params = new URLSearchParams();
-
-    params.set("page", String(page));
-    params.set("page_size", String(PAGE_SIZE));
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(PAGE_SIZE),
+    });
 
     if (search.trim()) params.set("search", search.trim());
     if (role !== "all") params.set("role", role);
-    if (activeFilter !== "all") {
-      params.set("is_active", activeFilter);
-    }
+    if (activeFilter !== "all") params.set("is_active", activeFilter);
 
     return `/api/auth/admin/?${params.toString()}`;
   }, [page, search, role, activeFilter]);
 
-  // Fetch users
-  const fetchUsers = () => {
+  const fetchUsers = useCallback(() => {
+    setFetchError("");
     dispatch(getAllUsersAction({ endPoint: listEndpoint }));
-  };
+  }, [dispatch, listEndpoint]);
+
+  const fetchDetail = useCallback(
+    (id: number) => {
+      setDetailFetchError("");
+      dispatch(getUserByIDAction({ endPoint: `/api/auth/admin/${id}/` }));
+    },
+    [dispatch]
+  );
 
   useEffect(() => {
     fetchUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch, listEndpoint]);
+  }, [fetchUsers]);
 
-  // Fetch selected user details
+  useEffect(() => {
+    return () => {
+      dispatch(clearGetAllUsersAction());
+      dispatch(clearGetUserByIDAction());
+    };
+  }, [dispatch]);
+
   useEffect(() => {
     if (!selectedId) return;
-
-    dispatch(
-      getUserByIDAction({
-        endPoint: `/api/auth/admin/${selectedId}/`,
-      })
-    );
-
+    fetchDetail(selectedId);
     return () => {
       dispatch(clearGetUserByIDAction());
     };
-  }, [dispatch, selectedId]);
+  }, [dispatch, selectedId, fetchDetail]);
 
   // List error
   useEffect(() => {
     if (!listError) return;
-
-    toast.error(errMsg(listErrorInfo, "Unable to fetch users."));
+    setFetchError(errMsg(listErrorInfo, "Unable to fetch users."));
     dispatch(clearGetAllUsersAction());
   }, [listError, listErrorInfo, dispatch]);
 
   // Detail error
   useEffect(() => {
     if (!detailError) return;
-
-    toast.error(errMsg(detailErrorInfo, "Unable to fetch user details."));
+    setDetailFetchError(errMsg(detailErrorInfo, "Unable to fetch user details."));
     dispatch(clearGetUserByIDAction());
   }, [detailError, detailErrorInfo, dispatch]);
-
-  // Refresh selected account after an operation
-  const refreshSelectedUser = () => {
-    if (!selectedId) return;
-
-    dispatch(
-      getUserByIDAction({
-        endPoint: `/api/auth/admin/${selectedId}/`,
-      })
-    );
-  };
 
   // Status success
   useEffect(() => {
     if (!statusData) return;
 
-    toast.success(
-      statusData.message || "Account status updated successfully."
-    );
-
+    toast.success(statusData.message || "Account status updated successfully.");
     dispatch(clearUserStatusAction());
     fetchUsers();
-    refreshSelectedUser();
+    if (selectedId) fetchDetail(selectedId);
+  }, [statusData, dispatch, fetchUsers, fetchDetail, selectedId]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusData, dispatch]);
-
-  // Status error
   useEffect(() => {
     if (!statusError) return;
-
-    toast.error(
-      errMsg(statusErrorInfo, "Unable to update account status.")
-    );
-
+    toast.error(errMsg(statusErrorInfo, "Unable to update account status."));
     dispatch(clearUserStatusAction());
   }, [statusError, statusErrorInfo, dispatch]);
+
+  const resetForm = () => {
+    setFormOpen(false);
+    setForm(EMPTY_FORM);
+    setFormErrors({});
+    setShowPw(false);
+    setEditingAdminId(null);
+  };
 
   // Create success
   useEffect(() => {
     if (!createData) return;
 
-    const response = createData as AdminActionResponse;
-
-    toast.success(response.message || "Admin created successfully.");
-
+    toast.success((createData as AdminActionResponse).message || "Admin created successfully.");
     dispatch(clearCreateAdminAction());
-    setFormOpen(false);
-    setForm(EMPTY_FORM);
-    setEditingAdminId(null);
-    setPage(1);
+    resetForm();
 
-    // Refresh list
-    dispatch(
-      getAllUsersAction({
-        endPoint: `/api/auth/admin/?page=1&page_size=${PAGE_SIZE}`,
-      })
-    );
+    if (page === 1) fetchUsers();
+    else setPage(1);
+  }, [createData, dispatch, page, fetchUsers]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [createData, dispatch]);
-
-  // Create error
   useEffect(() => {
     if (!createError) return;
-
-    toast.error(
-      errMsg(createErrorInfo, "Unable to create admin.")
-    );
-
+    toast.error(errMsg(createErrorInfo, "Unable to create admin."));
     dispatch(clearCreateAdminAction());
   }, [createError, createErrorInfo, dispatch]);
 
@@ -313,45 +330,45 @@ export default function AdminUsers() {
   useEffect(() => {
     if (!updateData) return;
 
-    const response = updateData as AdminActionResponse;
-
-    toast.success(response.message || "Admin updated successfully.");
-
+    toast.success((updateData as AdminActionResponse).message || "Admin updated successfully.");
     dispatch(clearUpdateAdminAction());
-    setFormOpen(false);
-    setForm(EMPTY_FORM);
-    setEditingAdminId(null);
-
+    resetForm();
     fetchUsers();
-    refreshSelectedUser();
+    if (selectedId) fetchDetail(selectedId);
+  }, [updateData, dispatch, fetchUsers, fetchDetail, selectedId]);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateData, dispatch]);
-
-  // Update error
   useEffect(() => {
     if (!updateError) return;
-
-    toast.error(
-      errMsg(updateErrorInfo, "Unable to update admin.")
-    );
-
+    toast.error(errMsg(updateErrorInfo, "Unable to update admin."));
     dispatch(clearUpdateAdminAction());
   }, [updateError, updateErrorInfo, dispatch]);
 
-  // Open user details
+  const handleSearch = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const hasFilters = !!search || role !== "all" || activeFilter !== "all";
+
+  const resetFilters = () => {
+    setSearch("");
+    setSearchKey((k) => k + 1);
+    setRole("all");
+    setActiveFilter("all");
+    setPage(1);
+  };
+
   const openDetails = (user: AdminUser) => {
     dispatch(clearGetUserByIDAction());
     setSelectedId(user.id);
   };
 
-  // Close user details
   const closeDetails = () => {
     setSelectedId(null);
+    setDetailFetchError("");
     dispatch(clearGetUserByIDAction());
   };
 
-  // Activate / deactivate
   const handleStatusChange = (user: AdminUserDetail) => {
     if (!isSuperAdmin || statusLoading) return;
 
@@ -368,7 +385,6 @@ export default function AdminUsers() {
     );
   };
 
-  // Open create admin form
   const openCreateForm = () => {
     if (!isSuperAdmin) return;
 
@@ -378,10 +394,10 @@ export default function AdminUsers() {
     setFormMode("create");
     setEditingAdminId(null);
     setForm(EMPTY_FORM);
+    setFormErrors({});
     setFormOpen(true);
   };
 
-  // Open edit admin form
   const openEditForm = (admin: AdminUserDetail) => {
     if (!isSuperAdmin) return;
 
@@ -395,7 +411,7 @@ export default function AdminUsers() {
 
     setFormMode("edit");
     setEditingAdminId(admin.id);
-
+    setFormErrors({});
     setForm({
       name: admin.name || "",
       mobile: admin.mobile || "",
@@ -403,30 +419,21 @@ export default function AdminUsers() {
       password: "",
       confirm_password: "",
     });
-
     setFormOpen(true);
   };
 
-  // Close admin form
   const closeForm = () => {
-    if (createLoading || updateLoading) return;
-
-    setFormOpen(false);
-    setForm(EMPTY_FORM);
-    setEditingAdminId(null);
+    if (formLoading) return;
+    resetForm();
     dispatch(clearCreateAdminAction());
     dispatch(clearUpdateAdminAction());
   };
 
-  // Form input handler
   const updateForm = (field: keyof AdminForm, value: string) => {
-    setForm((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setFormErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  // Submit create / edit form
   const handleAdminSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -437,35 +444,23 @@ export default function AdminUsers() {
 
     const name = form.name.trim();
     const mobile = form.mobile.trim();
-    const password = form.password;
-    const confirmPassword = form.confirm_password;
+    const { password, confirm_password: confirmPassword } = form;
+    const errs: Partial<Record<keyof AdminForm, string>> = {};
 
-    if (!name) {
-      toast.error("Please enter the admin name.");
-      return;
+    if (!name) errs.name = "Please enter the admin name.";
+    if (!mobile) errs.mobile = "Please enter the mobile number.";
+    else if (!/^[0-9]{10,15}$/.test(mobile)) errs.mobile = "Enter a valid mobile number.";
+
+    const passwordRequired = formMode === "create" || !!password || !!confirmPassword;
+    if (passwordRequired) {
+      if (password.length < 6) errs.password = "Password must contain at least 6 characters.";
+      else if (password !== confirmPassword) errs.confirm_password = "Passwords do not match.";
     }
 
-    if (!mobile) {
-      toast.error("Please enter the mobile number.");
-      return;
-    }
-
-    if (!/^[0-9]{10,15}$/.test(mobile)) {
-      toast.error("Enter a valid mobile number.");
-      return;
-    }
+    setFormErrors(errs);
+    if (Object.keys(errs).length) return;
 
     if (formMode === "create") {
-      if (password.length < 6) {
-        toast.error("Password must contain at least 6 characters.");
-        return;
-      }
-
-      if (password !== confirmPassword) {
-        toast.error("Passwords do not match.");
-        return;
-      }
-
       dispatch(
         createAdminAction({
           name,
@@ -475,24 +470,10 @@ export default function AdminUsers() {
           confirm_password: confirmPassword,
         })
       );
-
       return;
     }
 
     if (!editingAdminId) return;
-
-    // Password is optional when editing
-    if (password || confirmPassword) {
-      if (password.length < 6) {
-        toast.error("Password must contain at least 6 characters.");
-        return;
-      }
-
-      if (password !== confirmPassword) {
-        toast.error("Passwords do not match.");
-        return;
-      }
-    }
 
     dispatch(
       updateAdminAction({
@@ -500,24 +481,13 @@ export default function AdminUsers() {
         name,
         mobile,
         date_of_birth: form.date_of_birth || null,
-        ...(password
-          ? {
-            password,
-            confirm_password: confirmPassword,
-          }
-          : {}),
+        ...(password ? { password, confirm_password: confirmPassword } : {}),
       })
     );
   };
 
-  const resetFilters = () => {
-    setSearch("");
-    setRole("all");
-    setActiveFilter("all");
-    setPage(1);
-  };
-
-  const formLoading = createLoading || updateLoading;
+  const isInitialLoad = listLoading || (!listData && !fetchError);
+  const showStats = !isInitialLoad && !fetchError && users.length > 0;
 
   return (
     <div className="space-y-6 pb-10">
@@ -527,173 +497,143 @@ export default function AdminUsers() {
         action={
           <div className="flex flex-wrap gap-2">
             {isSuperAdmin && (
-              <Button onClick={openCreateForm}>
+              <Button className="transition-transform active:scale-95" onClick={openCreateForm}>
                 <Plus className="mr-2 h-4 w-4" />
-                Create Admin
+                Create admin
               </Button>
             )}
-
-            <Button
-              variant="outline"
-              onClick={fetchUsers}
-              disabled={listLoading}
-            >
-              <RefreshCw className="mr-2 h-4 w-4" />
+            <Button variant="outline" onClick={fetchUsers} disabled={listLoading}>
+              <RefreshCw className={cn("mr-2 h-4 w-4", listLoading && "animate-spin")} />
               Refresh
             </Button>
           </div>
         }
       />
 
+      {showStats && (
+        <motion.div
+          variants={listVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+        >
+          <StatTile label={hasFilters ? "Matching accounts" : "Total accounts"} value={totalCount} icon={UsersIcon} tone="bg-info/10 text-info" />
+          <StatTile label="Active on this page" value={users.filter((u) => u.is_active).length} icon={BadgeCheck} tone="bg-primary/10 text-primary" />
+          <div className="col-span-2 lg:col-span-1">
+            <StatTile label="Admins on this page" value={users.filter((u) => u.role === Admin_Role).length} icon={ShieldCheck} tone="bg-warning/10 text-warning" />
+          </div>
+        </motion.div>
+      )}
+
       {/* Filters */}
       <Card className="space-y-4 p-4">
-        <div className="grid gap-3 md:grid-cols-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <Input
-              className="pl-9"
-              placeholder="Search name or mobile"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
+        <SearchInput key={searchKey} onSearch={handleSearch} placeholder="Search name or mobile…" />
+
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <Chips<RoleFilter>
+              value={role}
+              onChange={(v) => {
+                setRole(v);
                 setPage(1);
               }}
+              items={[
+                { value: "all", label: "All roles" },
+                { value: User_Role as RoleType, label: "Users" },
+                { value: Admin_Role as RoleType, label: "Admins" },
+              ]}
+            />
+            <Chips<ActiveFilter>
+              value={activeFilter}
+              onChange={(v) => {
+                setActiveFilter(v);
+                setPage(1);
+              }}
+              items={[
+                { value: "all", label: "Any status" },
+                { value: "true", label: "Active" },
+                { value: "false", label: "Inactive" },
+              ]}
             />
           </div>
 
-          <select
-            value={role}
-            onChange={(e) => {
-              setRole(e.target.value as typeof role);
-              setPage(1);
-            }}
-            className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-          >
-            <option value="all">All roles</option>
-            <option value={User_Role}>Users</option>
-            <option value={Admin_Role}>Admins</option>
-          </select>
-
-          <select
-            value={activeFilter}
-            onChange={(e) => {
-              setActiveFilter(e.target.value as typeof activeFilter);
-              setPage(1);
-            }}
-            className="h-10 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-          >
-            <option value="all">All statuses</option>
-            <option value="true">Active</option>
-            <option value="false">Inactive</option>
-          </select>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted">
-            {totalCount} account{totalCount !== 1 ? "s" : ""} found
-          </p>
-
-          <Button size="sm" variant="ghost" onClick={resetFilters}>
-            Clear filters
-          </Button>
+          {hasFilters && (
+            <Button size="sm" variant="ghost" onClick={resetFilters}>
+              Clear filters
+            </Button>
+          )}
         </div>
       </Card>
 
-      {/* User list */}
-      {listLoading ? (
-        <ListSkeleton rows={PAGE_SIZE} />
+      {/* List */}
+      {isInitialLoad ? (
+        <UsersSkeleton rows={6} />
+      ) : fetchError ? (
+        <Card>
+          <ErrorState title="Unable to load users" description={fetchError} onRetry={fetchUsers} />
+        </Card>
       ) : users.length === 0 ? (
         <Card>
           <EmptyState
             icon={<UsersIcon className="h-7 w-7" />}
-            title="No accounts found"
-            hint="Try changing your search or filters."
+            title={hasFilters ? "No matching accounts" : "No accounts yet"}
+            hint={hasFilters ? "Try changing your search or filters." : "Registered users will show up here."}
+            action={
+              hasFilters ? (
+                <Button variant="outline" onClick={resetFilters}>
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
         </Card>
       ) : (
-        <Card className="divide-y divide-border">
-          {users.map((user) => (
-            <button
-              key={user.id}
-              type="button"
-              onClick={() => openDetails(user)}
-              className="flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-elevated"
-            >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 font-bold uppercase text-primary">
-                {user.name?.charAt(0) || user.mobile.charAt(0)}
-              </div>
+        <>
+          <motion.div
+            key={listEndpoint}
+            variants={listVariants}
+            initial="hidden"
+            animate="show"
+            className={cn("transition-opacity", listLoading && "opacity-60")}
+          >
+            <Card className="divide-y divide-border overflow-hidden p-0">
+              {users.map((user) => (
+                <motion.button
+                  key={user.id}
+                  variants={itemVariants}
+                  type="button"
+                  onClick={() => openDetails(user)}
+                  className="group flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-elevated active:bg-elevated/80"
+                >
+                  <Avatar name={user.name || user.mobile} />
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="truncate font-semibold">
-                    {user.name || "Unnamed user"}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate font-semibold">{user.name || "Unnamed user"}</p>
+                      {user.role === Admin_Role && <StatusBadge status="admin" />}
+                      {user.is_superuser && <StatusBadge status="super admin" />}
+                    </div>
+                    <p className="mt-0.5 text-sm text-muted tabular-nums">+91 {user.mobile}</p>
+                    <p className="mt-0.5 text-xs text-muted">Joined {formatDateTime(user.date_joined)}</p>
+                  </div>
 
-                  {user.role === Admin_Role && (
-                    <StatusBadge status="admin" />
-                  )}
+                  <div className="shrink-0 space-y-1.5 text-right">
+                    <p className="font-semibold tabular-nums">{inr(Number(user.wallet_balance), false)}</p>
+                    <StatusBadge status={user.is_active ? "active" : "inactive"} />
+                  </div>
+                </motion.button>
+              ))}
+            </Card>
+          </motion.div>
 
-                  {user.is_superuser && (
-                    <StatusBadge status="super admin" />
-                  )}
-                </div>
-
-                <p className="mt-1 text-sm text-muted">
-                  +91 {user.mobile}
-                </p>
-
-                <p className="mt-1 text-xs text-muted">
-                  Joined {formatDateTime(user.date_joined)}
-                </p>
-              </div>
-
-              <div className="shrink-0 text-right">
-                <p className="font-semibold tabular-nums">
-                  {inr(Number(user.wallet_balance), false)}
-                </p>
-
-                <div className="mt-1 flex justify-end">
-                  <StatusBadge
-                    status={user.is_active ? "active" : "inactive"}
-                  />
-                </div>
-              </div>
-            </button>
-          ))}
-        </Card>
-      )}
-
-      {/* Pagination */}
-      {!listLoading && totalCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Page {page} of {totalPages}
-          </p>
-
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1 || listLoading}
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-            >
-              <ChevronLeft className="mr-1 h-4 w-4" />
-              Previous
-            </Button>
-
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages || listLoading}
-              onClick={() =>
-                setPage((prev) => Math.min(totalPages, prev + 1))
-              }
-            >
-              Next
-              <ChevronRight className="ml-1 h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+          <Pagination
+            page={page}
+            total={totalCount}
+            pageSize={PAGE_SIZE}
+            itemLabel="accounts"
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       {/* User details sheet */}
@@ -701,96 +641,65 @@ export default function AdminUsers() {
         open={selectedId !== null}
         onClose={closeDetails}
         variant="sheet"
-        title={detail ? detail.name || "User details" : "User details"}
-        description={
-          detail
-            ? `Account ID: ${detail.id}`
-            : "Loading account information..."
-        }
+        title={detail?.name || "User details"}
+        description={detail ? `Account ID: ${detail.id}` : "Account information"}
       >
         {detailLoading ? (
-          <div className="space-y-3 py-4">
-            <div className="h-20 animate-pulse rounded-xl bg-elevated" />
-            <div className="h-14 animate-pulse rounded-xl bg-elevated" />
-            <div className="h-14 animate-pulse rounded-xl bg-elevated" />
+          <div className="space-y-3 py-2" role="status" aria-busy="true">
+            <span className="sr-only">Loading account</span>
+            <Skeleton className="h-28 w-full rounded-2xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
           </div>
+        ) : detailFetchError ? (
+          <ErrorState
+            size="sm"
+            title="Unable to load account"
+            description={detailFetchError}
+            onRetry={() => selectedId && fetchDetail(selectedId)}
+          />
         ) : detail ? (
-          <div className="space-y-4">
-            <Card className="p-4">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-4"
+          >
+            {/* Hero */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-4 ring-1 ring-primary/15">
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-primary/10 p-3 text-primary">
-                  <Wallet className="h-6 w-6" />
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary text-xl font-bold uppercase text-primary-fg shadow-sm">
+                  {(detail.name || detail.mobile).charAt(0)}
                 </div>
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-bold">{detail.name || "Unnamed user"}</p>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <StatusBadge status={detail.role} />
+                    {detail.is_superuser && <StatusBadge status="super admin" />}
+                    <StatusBadge status={detail.is_active ? "active" : "inactive"} />
+                  </div>
+                </div>
+              </div>
 
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-surface/80 p-3 ring-1 ring-border backdrop-blur">
+                <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                  <Wallet className="h-5 w-5" />
+                </div>
                 <div>
-                  <p className="text-sm text-muted">Wallet balance</p>
-                  <p className="text-2xl font-bold tabular-nums">
-                    {inr(Number(detail.wallet_balance))}
-                  </p>
+                  <p className="text-xs text-muted">Wallet balance</p>
+                  <p className="text-2xl font-bold tabular-nums">{inr(Number(detail.wallet_balance))}</p>
                 </div>
               </div>
-            </Card>
+            </div>
 
-            <Card className="space-y-4 p-4">
-              <div className="flex items-center gap-3">
-                <UserRound className="h-4 w-4 text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted">Full name</p>
-                  <p className="font-medium">
-                    {detail.name || "Not provided"}
-                  </p>
-                </div>
-              </div>
+            <div className="grid gap-2">
+              <InfoRow icon={UserRound} label="Full name" value={detail.name || "Not provided"} />
+              <InfoRow icon={Phone} label="Mobile number" value={`+91 ${detail.mobile}`} />
+              <InfoRow icon={CalendarDays} label="Date of birth" value={detail.date_of_birth || "Not provided"} />
+              <InfoRow icon={CalendarDays} label="Date joined" value={formatDateTime(detail.date_joined)} />
+            </div>
 
-              <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted">Mobile number</p>
-                  <p className="font-medium tabular-nums">
-                    +91 {detail.mobile}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <CalendarDays className="h-4 w-4 text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted">Date joined</p>
-                  <p className="font-medium">
-                    {formatDateTime(detail.date_joined)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <CalendarDays className="h-4 w-4 text-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted">Date of birth</p>
-                  <p className="font-medium">
-                    {detail.date_of_birth || "Not provided"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="text-sm text-muted">Account role</span>
-                <div className="flex flex-wrap gap-2">
-                  <StatusBadge status={detail.role} />
-                  {detail.is_superuser && (
-                    <StatusBadge status="super admin" />
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm text-muted">Account status</span>
-                <StatusBadge
-                  status={detail.is_active ? "active" : "inactive"}
-                />
-              </div>
-            </Card>
-
-            {/* Super admin controls */}
             {isSuperAdmin && (
               <Card className="space-y-3 p-4">
                 <div className="flex items-center gap-2">
@@ -800,19 +709,14 @@ export default function AdminUsers() {
 
                 {detail.is_superuser ? (
                   <p className="text-sm text-muted">
-                    Super admin accounts cannot be edited or have their
-                    status changed.
+                    Super admin accounts cannot be edited or have their status changed.
                   </p>
                 ) : (
                   <>
                     {detail.role === Admin_Role && (
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => openEditForm(detail)}
-                      >
+                      <Button variant="outline" className="w-full" onClick={() => openEditForm(detail)}>
                         <Pencil className="mr-2 h-4 w-4" />
-                        Edit Admin
+                        Edit admin
                       </Button>
                     )}
 
@@ -845,135 +749,103 @@ export default function AdminUsers() {
                 )}
               </Card>
             )}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<UsersIcon className="h-7 w-7" />}
-            title="Unable to load account"
-            hint="Close this window and try again."
-          />
-        )}
+          </motion.div>
+        ) : null}
       </Modal>
 
-      {/* Create / Edit Admin modal */}
+      {/* Create / Edit admin */}
       <Modal
         open={formOpen}
         onClose={closeForm}
-        title={formMode === "create" ? "Create Admin" : "Edit Admin"}
+        title={formMode === "create" ? "Create admin" : "Edit admin"}
         description={
           formMode === "create"
             ? "Create a new regular admin account."
             : "Update this regular admin's account details."
         }
-      >
-        <form onSubmit={handleAdminSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="admin-name">
-              Full name
-            </label>
-            <Input
-              id="admin-name"
-              placeholder="Enter admin name"
-              value={form.name}
-              onChange={(e) => updateForm("name", e.target.value)}
-              required
-              maxLength={100}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="admin-mobile">
-              Mobile number
-            </label>
-            <Input
-              id="admin-mobile"
-              placeholder="Enter mobile number"
-              value={form.mobile}
-              onChange={(e) =>
-                updateForm("mobile", e.target.value.replace(/\D/g, ""))
-              }
-              required
-              maxLength={15}
-              inputMode="numeric"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="admin-dob">
-              Date of birth
-            </label>
-            <Input
-              id="admin-dob"
-              type="date"
-              value={form.date_of_birth}
-              onChange={(e) =>
-                updateForm("date_of_birth", e.target.value)
-              }
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="admin-password">
-              {formMode === "create"
-                ? "Password"
-                : "New password (optional)"}
-            </label>
-            <Input
-              id="admin-password"
-              type="password"
-              placeholder={
-                formMode === "create"
-                  ? "Enter password"
-                  : "Leave blank to keep current password"
-              }
-              value={form.password}
-              onChange={(e) => updateForm("password", e.target.value)}
-              required={formMode === "create"}
-              minLength={6}
-              autoComplete="new-password"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              className="text-sm font-medium"
-              htmlFor="admin-confirm-password"
-            >
-              Confirm password
-            </label>
-            <Input
-              id="admin-confirm-password"
-              type="password"
-              placeholder="Confirm password"
-              value={form.confirm_password}
-              onChange={(e) =>
-                updateForm("confirm_password", e.target.value)
-              }
-              required={formMode === "create" || !!form.password}
-              minLength={6}
-              autoComplete="new-password"
-            />
-          </div>
-
-          <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={closeForm}
-              disabled={formLoading}
-            >
+        footer={
+          <>
+            <Button type="button" variant="outline" className="flex-1" onClick={closeForm} disabled={formLoading}>
               Cancel
             </Button>
-
             <Button
               type="submit"
+              form="admin-form"
+              className="flex-1"
               loading={formLoading}
               disabled={formLoading || !isSuperAdmin}
             >
-              <Save className="mr-2 h-4 w-4" />
-              {formMode === "create" ? "Create Admin" : "Save Changes"}
+              {formMode === "create" ? "Create admin" : "Save changes"}
             </Button>
-          </div>
+          </>
+        }
+      >
+        <form id="admin-form" onSubmit={handleAdminSubmit} noValidate className="space-y-4">
+          <Field label="Full name" error={formErrors.name}>
+            <Input
+              placeholder="Enter admin name"
+              value={form.name}
+              maxLength={100}
+              disabled={formLoading}
+              onChange={(e) => updateForm("name", e.target.value)}
+            />
+          </Field>
+
+          <Field label="Mobile number" error={formErrors.mobile}>
+            <Input
+              placeholder="Enter mobile number"
+              inputMode="numeric"
+              maxLength={15}
+              value={form.mobile}
+              disabled={formLoading}
+              onChange={(e) => updateForm("mobile", e.target.value.replace(/\D/g, ""))}
+            />
+          </Field>
+
+          <Field label="Date of birth">
+            <Input
+              type="date"
+              value={form.date_of_birth}
+              disabled={formLoading}
+              onChange={(e) => updateForm("date_of_birth", e.target.value)}
+            />
+          </Field>
+
+          <Field
+            label={formMode === "create" ? "Password" : "New password (optional)"}
+            error={formErrors.password}
+          >
+            <div className="relative">
+              <Input
+                type={showPw ? "text" : "password"}
+                autoComplete="new-password"
+                className="pr-10"
+                placeholder={formMode === "create" ? "At least 6 characters" : "Leave blank to keep current password"}
+                value={form.password}
+                disabled={formLoading}
+                onChange={(e) => updateForm("password", e.target.value)}
+              />
+              <button
+                type="button"
+                aria-label={showPw ? "Hide password" : "Show password"}
+                onClick={() => setShowPw((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-foreground"
+              >
+                {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+          </Field>
+
+          <Field label="Confirm password" error={formErrors.confirm_password}>
+            <Input
+              type={showPw ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Re-enter password"
+              value={form.confirm_password}
+              disabled={formLoading}
+              onChange={(e) => updateForm("confirm_password", e.target.value)}
+            />
+          </Field>
         </form>
       </Modal>
     </div>

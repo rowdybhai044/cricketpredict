@@ -1,46 +1,45 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpFromLine,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
-  Info,
   Landmark,
-  Smartphone,
+  Smartphone
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  getWithdrawRequestsAction,
   clearGetWithdrawRequestsAction,
-  withdrawPaidAction,
   clearWithdrawPaidAction,
-  withdrawRejectAction,
   clearWithdrawRejectAction,
+  getWithdrawRequestsAction,
+  withdrawPaidAction,
+  withdrawRejectAction,
 } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
-import { cn, formatDateTime, inr } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Tabs } from "@/components/ui/tabs";
-import { StatusBadge } from "@/components/ui/badge";
-import { Modal } from "@/components/ui/modal";
-import { Input } from "@/components/ui/input";
-import { CopyButton } from "@/components/copy-button";
-import { EmptyState } from "@/components/common/empty-state";
 import {
-  ListSkeleton,
   PageHeader,
   SearchInput,
   errMsg,
   itemVariants,
-  listVariants,
+  listVariants
 } from "@/components/admin/shared";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { Pagination } from "@/components/common/pagination";
+import { CopyButton } from "@/components/copy-button";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { Tabs } from "@/components/ui/tabs";
+import { cn, formatDateTime, inr } from "@/lib/utils";
 import { AdminWithdraw } from "@/types/matches/responses";
 
 const PAGE_SIZE = 10;
@@ -51,6 +50,34 @@ const STRIPE: Record<string, string> = {
   approved: "bg-primary",
   rejected: "bg-danger",
 };
+
+function WithdrawalsSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" role="status" aria-busy="true">
+      <span className="sr-only">Loading withdrawal requests</span>
+      {Array.from({ length: rows }).map((_, i) => (
+        <Card key={i} className="overflow-hidden p-0">
+          <div className="flex">
+            <span className="w-1 shrink-0 bg-border" />
+            <div className="flex flex-1 items-center gap-3 p-4">
+              <Skeleton className="size-10 shrink-0 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="ml-auto h-6 w-20" />
+                <Skeleton className="ml-auto h-5 w-14 rounded-full" />
+              </div>
+              <Skeleton className="size-5 shrink-0 rounded" />
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
@@ -105,6 +132,17 @@ export default function AdminWithdrawals() {
   const [pendingCount, setPendingCount] = useState(0);
   const [fetchError, setFetchError] = useState("");
 
+  const [loaded, setLoaded] = useState(false);
+  const [searchKey, setSearchKey] = useState(0);
+
+  const clearSearch = () => {
+    setSearch("");
+    setSearchKey((k) => k + 1);
+    setPage(1);
+  };
+
+  const isInitialLoad = listLoading || (!loaded && !fetchError);
+
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [reload, setReload] = useState(0);
@@ -119,6 +157,26 @@ export default function AdminWithdrawals() {
     setSearch(value);
     setPage(1);
   }, []);
+
+  // List success
+  useEffect(() => {
+    if (!listData) return;
+
+    setWithdrawals(listData.results);
+    setTotal(listData.count);
+    setLoaded(true);
+    if (tab === "pending") setPendingCount(listData.count);
+
+    dispatch(clearGetWithdrawRequestsAction());
+  }, [listData, tab, dispatch]);
+
+  // List error
+  useEffect(() => {
+    if (!listError) return;
+    setFetchError(errMsg(listErrorInfo, "Failed to load withdrawals"));
+    setLoaded(true);
+    dispatch(clearGetWithdrawRequestsAction());
+  }, [listError, listErrorInfo, dispatch]);
 
   // Fetch withdrawals
   useEffect(() => {
@@ -201,8 +259,6 @@ export default function AdminWithdrawals() {
     dispatch(clearWithdrawRejectAction());
   }, [rejectError, rejectErrorInfo, dispatch]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
   const handleTabChange = (value: "pending" | "history") => {
     setTab(value);
     setPage(1);
@@ -250,21 +306,21 @@ export default function AdminWithdrawals() {
         </div>
 
         <SearchInput
+          key={searchKey}
           className="sm:max-w-sm"
           placeholder="Search mobile, name, UPI or account..."
           onSearch={handleSearch}
         />
       </div>
 
-      {listLoading ? (
-        <ListSkeleton rows={4} />
+      {isInitialLoad ? (
+        <WithdrawalsSkeleton />
       ) : fetchError ? (
         <Card>
-          <EmptyState
-            icon={<Info className="h-7 w-7" />}
+          <ErrorState
             title="Unable to load withdrawals"
-            hint={fetchError}
-            action={<Button onClick={() => setReload((r) => r + 1)}>Try again</Button>}
+            description={fetchError}
+            onRetry={() => setReload((r) => r + 1)}
           />
         </Card>
       ) : withdrawals.length === 0 ? (
@@ -281,7 +337,16 @@ export default function AdminWithdrawals() {
             hint={
               search
                 ? "Try a different name, mobile number or account."
-                : "Withdrawal requests will appear here."
+                : tab === "pending"
+                  ? "New withdrawal requests will appear here."
+                  : "Processed withdrawals will show up here."
+            }
+            action={
+              search ? (
+                <Button variant="outline" onClick={clearSearch}>
+                  Clear search
+                </Button>
+              ) : undefined
             }
           />
         </Card>
@@ -429,39 +494,17 @@ export default function AdminWithdrawals() {
       )}
 
       {/* Pagination */}
-      {!listLoading && !fetchError && total > PAGE_SIZE && (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Page <span className="font-semibold text-foreground">{page}</span> of {totalPages} · {total} requests
-          </p>
-
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => {
-                setOpen(null);
-                setPage((prev) => prev - 1);
-              }}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => {
-                setOpen(null);
-                setPage((prev) => prev + 1);
-              }}
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      {!fetchError && total > 0 && (
+        <Pagination
+          page={page}
+          total={total}
+          pageSize={PAGE_SIZE}
+          itemLabel="requests"
+          onPageChange={(p) => {
+            setOpen(null);
+            setPage(p);
+          }}
+        />
       )}
 
       {/* Mark as paid modal */}

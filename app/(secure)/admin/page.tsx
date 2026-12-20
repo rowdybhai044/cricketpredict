@@ -1,600 +1,832 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  Users,
-  ShieldCheck,
-  Trophy,
-  Target,
-  Wallet,
-  ArrowDownToLine,
-  ArrowUpFromLine,
   Activity,
+  ArrowDownToLine,
+  ArrowRight,
+  ArrowUpFromLine,
+  CheckCircle2,
   RefreshCw,
-  CalendarDays,
+  Scale,
+  ShieldCheck,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  UserPlus,
+  Users,
+  Wallet,
 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Card } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/badge";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { adminDashboardAction } from "@/store/actions";
 import { ADMIN_DASHBOARD } from "@/constants";
-import { formatDateTime, inr } from "@/lib/utils";
+import { cn, formatDateTime, inr } from "@/lib/utils";
+import { adminDashboardAction } from "@/store/actions";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type { AdminDashboardResponse } from "@/types/auth/responses";
 
+import {
+  AnimatedNumber,
+  AreaChart,
+  BarChart,
+  BreakdownList,
+  ChartCard,
+  compactINR,
+  DonutChart,
+  Sparkline,
+  SplitBar,
+  TONE,
+  TONE_BG,
+  type Series,
+  type Tone,
+} from "@/components/admin/charts";
+import { errMsg, StatTile } from "@/components/admin/shared";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { Skeleton } from "@/components/skeletons/skeleton";
+import { StatusBadge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Chips, Tabs } from "@/components/ui/tabs";
+
 type DashboardData = AdminDashboardResponse["data"];
-
 type DashboardPeriod = "today" | "7days" | "30days" | "last_year" | "all";
+type ChartTab = "cash" | "bets" | "users";
+type FeedFilter = "all" | "deposit" | "withdrawal" | "bet" | "user_registration";
 
-const periodOptions: { label: string; value: DashboardPeriod }[] = [
+const PERIODS: { label: string; value: DashboardPeriod }[] = [
   { label: "Today", value: "today" },
-  { label: "Last 7 days", value: "7days" },
-  { label: "Last 30 days", value: "30days" },
-  { label: "Last 12 months", value: "last_year" },
+  { label: "7 days", value: "7days" },
+  { label: "30 days", value: "30days" },
+  { label: "12 months", value: "last_year" },
   { label: "All time", value: "all" },
 ];
 
-function money(value: string | number | null | undefined) {
-  return inr(Number(value || 0), false);
+const ACTIVITY: Record<string, { label: string; icon: React.ElementType; tone: Tone }> = {
+  deposit: { label: "Deposit", icon: ArrowDownToLine, tone: "info" },
+  withdrawal: { label: "Withdrawal", icon: ArrowUpFromLine, tone: "warning" },
+  bet: { label: "Bet placed", icon: Target, tone: "primary" },
+  user_registration: { label: "New registration", icon: UserPlus, tone: "accent" },
+};
+
+/* -------------------------------- helpers -------------------------------- */
+
+const num = (v: unknown) => Number(v || 0);
+const money = (v: unknown) => inr(num(v), false);
+const signedMoney = (n: number) => (n < 0 ? "-" : "") + inr(Math.abs(n), false);
+const percent = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
+
+type Point = { date: string; amount?: string; count?: number };
+
+function merge(
+  sources: {
+    id: string;
+    label: string;
+    tone: Tone;
+    kind: "amount" | "count";
+    points: Point[];
+  }[]
+): { labels: string[]; series: Series[] } {
+  const labels = Array.from(
+    new Set(sources.flatMap((s) => s.points.map((p) => p.date)))
+  ).sort();
+
+  return {
+    labels,
+    series: sources.map((s) => {
+      const map = new Map(
+        s.points.map((p) => [p.date, s.kind === "amount" ? num(p.amount) : num(p.count)])
+      );
+      return {
+        id: s.id,
+        label: s.label,
+        tone: s.tone,
+        values: labels.map((d) => map.get(d) ?? 0),
+      };
+    }),
+  };
 }
 
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  href,
-  description,
-}: {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  href?: string;
-  description?: string;
-}) {
-  const content = (
-    <Card className="h-full p-4 transition-colors hover:bg-elevated">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">{label}</p>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <Icon className="h-5 w-5" />
-        </div>
-      </div>
-      <p className="mt-3 text-2xl font-bold tabular-nums">{value}</p>
-      {description && (
-        <p className="mt-1 text-xs text-muted">{description}</p>
-      )}
-    </Card>
-  );
+const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
-  return href ? <Link href={href}>{content}</Link> : content;
-}
+/* ------------------------------- components ------------------------------- */
 
-function SectionTitle({
-  title,
-  description,
+function Reveal({
+  children,
+  className,
 }: {
-  title: string;
-  description?: string;
+  children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="mb-4">
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-40px" }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function SectionTitle({ title, description }: { title: string; description?: string }) {
+  return (
+    <div className="mb-3">
       <h2 className="text-lg font-semibold">{title}</h2>
-      {description && (
-        <p className="mt-1 text-sm text-muted">{description}</p>
-      )}
+      {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
     </div>
   );
 }
 
-function ChartPanel({
-  title,
-  data,
-  format = "count",
+function Kpi({
+  label,
+  value,
+  format,
+  icon: Icon,
+  tone,
+  hint,
+  spark,
+  href,
 }: {
-  title: string;
-  data: Array<{
-    date: string;
-    amount?: string;
-    count?: number;
-  }>;
-  format?: "count" | "currency";
+  label: string;
+  value: number;
+  format?: (n: number) => string;
+  icon: React.ElementType;
+  tone: Tone;
+  hint?: string;
+  spark?: number[];
+  href?: string;
 }) {
-  const values = data.map((item) =>
-    format === "currency"
-      ? Number(item.amount || 0)
-      : Number(item.count || 0)
-  );
+  const body = (
+    <Card className="group relative h-full overflow-hidden p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-20 blur-2xl transition-opacity group-hover:opacity-40"
+        style={{ background: TONE[tone] }}
+      />
 
-  const max = Math.max(...values, 1);
+      <div className="relative flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">{label}</p>
+        <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", TONE_BG[tone])}>
+          <Icon className="h-5 w-5" />
+        </div>
+      </div>
 
-  const formatDate = (date: string) => {
-    const parsed = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(parsed.getTime())) return date;
+      <p className="relative mt-3 text-2xl font-bold tabular-nums">
+        <AnimatedNumber value={value} format={format} />
+      </p>
 
-    return parsed.toLocaleDateString("en-IN", {
-      month: "short",
-      year: "2-digit",
-    });
-  };
+      {hint && <p className="relative mt-1 text-xs text-muted">{hint}</p>}
 
-  return (
-    <Card className="min-w-0 p-4">
-      <h3 className="mb-5 font-semibold">{title}</h3>
-
-      {data.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">
-          No chart data available.
-        </p>
-      ) : (
-        <>
-          <div className="flex h-48 items-end gap-1 overflow-x-auto border-b border-border pb-2">
-            {data.map((item, index) => {
-              const value = values[index];
-              const height = value > 0 ? Math.max((value / max) * 100, 3) : 1;
-
-              return (
-                <div
-                  key={`${item.date}-${index}`}
-                  className="group flex h-full min-w-5 flex-1 flex-col items-center justify-end"
-                  title={`${formatDate(item.date)}: ${format === "currency"
-                      ? money(item.amount)
-                      : value
-                    }`}
-                >
-                  <div className="mb-1 hidden text-[10px] text-muted group-hover:block">
-                    {format === "currency" ? money(item.amount) : value}
-                  </div>
-                  <div
-                    className="w-full max-w-8 rounded-t bg-primary/80 transition-colors group-hover:bg-primary"
-                    style={{ height: `${height}%` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-2 flex justify-between gap-2 text-[10px] text-muted">
-            <span>{formatDate(data[0].date)}</span>
-            {data.length > 2 && (
-              <span>{formatDate(data[Math.floor(data.length / 2)].date)}</span>
-            )}
-            <span>{formatDate(data[data.length - 1].date)}</span>
-          </div>
-
-          <div className="mt-4 flex items-center justify-between">
-            <span className="text-xs text-muted">
-              {format === "currency" ? "Total amount" : "Total"}
-            </span>
-            <span className="font-semibold tabular-nums">
-              {format === "currency"
-                ? money(values.reduce((sum, value) => sum + value, 0))
-                : values.reduce((sum, value) => sum + value, 0)}
-            </span>
-          </div>
-        </>
+      {spark && spark.length > 1 && (
+        <Sparkline values={spark} tone={tone} className="relative mt-3" />
       )}
     </Card>
   );
+
+  return href ? (
+    <Link href={href} className="block h-full">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
 }
+
+function AttentionCard({
+  href,
+  icon: Icon,
+  label,
+  count,
+}: {
+  href: string;
+  icon: React.ElementType;
+  label: string;
+  count: number;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-3 rounded-2xl border border-warning/30 bg-warning/10 p-4 transition-all hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0"
+    >
+      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
+        <Icon className="h-5 w-5" />
+        <span className="absolute -right-1 -top-1 flex size-3">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-warning opacity-75" />
+          <span className="relative inline-flex size-3 rounded-full bg-warning" />
+        </span>
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">
+          {count} {label}
+        </p>
+        <p className="text-xs text-muted">Waiting for review</p>
+      </div>
+
+      <ArrowRight className="h-4 w-4 text-warning transition-transform group-hover:translate-x-1" />
+    </Link>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6" role="status" aria-busy="true">
+      <span className="sr-only">Loading dashboard</span>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <Card key={i} className="space-y-3 p-4">
+            <div className="flex justify-between">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="size-10 rounded-xl" />
+            </div>
+            <Skeleton className="h-7 w-28" />
+            <Skeleton className="h-10 w-full" />
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="space-y-4 p-5 lg:col-span-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-56 w-full rounded-xl" />
+        </Card>
+        <Card className="space-y-4 p-5">
+          <Skeleton className="h-5 w-32" />
+          <Skeleton variant="circle" className="mx-auto size-40" />
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <Card key={i} className="space-y-4 p-5">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-32 w-full rounded-xl" />
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------- page ---------------------------------- */
 
 export default function Dashboard() {
   const dispatch = useAppDispatch();
 
   const [period, setPeriod] = useState<DashboardPeriod>("last_year");
+  const [chartTab, setChartTab] = useState<ChartTab>("cash");
+  const [feed, setFeed] = useState<FeedFilter>("all");
 
   const {
-    loading: dashboardLoading,
-    successData: dashboardData,
-    error: dashboardError,
-    errorInfo: dashboardErrorInfo,
+    loading,
+    successData,
+    error,
+    errorInfo,
   } = useAppSelector((state) => state.adminDashboardReducer);
 
-  useEffect(() => {
-    dispatch(
-      adminDashboardAction({
-        endPoint: `${ADMIN_DASHBOARD}?period=${period}`,
-      })
-    );
+  const fetchDashboard = useCallback(() => {
+    dispatch(adminDashboardAction({ endPoint: `${ADMIN_DASHBOARD}?period=${period}` }));
   }, [dispatch, period]);
 
-  const response = dashboardData as AdminDashboardResponse | null;
-  const data: DashboardData | undefined = response?.data;
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
 
-  const refresh = () => {
-    dispatch(
-      adminDashboardAction({
-        endPoint: `${ADMIN_DASHBOARD}?period=${period}`,
-      })
-    );
-  };
+  const data: DashboardData | undefined = (successData as AdminDashboardResponse | null)?.data;
 
-  const activityLabel: Record<string, string> = {
-    user_registration: "New registration",
-    deposit: "Deposit",
-    withdrawal: "Withdrawal",
-    bet: "Bet placed",
-  };
+  const charts = useMemo(() => {
+    if (!data) return null;
+    return {
+      cash: merge([
+        { id: "dep", label: "Deposits", tone: "info", kind: "amount", points: data.charts.deposits },
+        { id: "wd", label: "Withdrawals", tone: "warning", kind: "amount", points: data.charts.withdrawals },
+      ]),
+      bets: merge([
+        { id: "stake", label: "Bet stakes", tone: "primary", kind: "amount", points: data.charts.bets },
+      ]),
+      users: merge([
+        { id: "reg", label: "Registrations", tone: "accent", kind: "count", points: data.charts.registrations },
+      ]),
+    };
+  }, [data]);
+
+  const activity = useMemo(
+    () =>
+      (data?.recent_activity ?? []).filter((a) => feed === "all" || a.type === feed),
+    [data, feed]
+  );
+
+  const initialLoad = !data && !error;
+  const hasChartData = (c: { series: Series[] }) =>
+    c.series.some((s) => s.values.some((v) => v > 0));
+
+  const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? "";
 
   return (
-    <div className="space-y-6">
-      {/* Header and filter */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="space-y-6 pb-10">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
+      >
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="mt-1 text-sm text-muted">
-            Overview of your TossWin platform.
+            {data ? (
+              <>
+                {data.filters.start_date || "Beginning"} – {data.filters.end_date || "Present"}
+                {loading && " · Updating…"}
+              </>
+            ) : (
+              "Overview of your TossWin platform."
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-lg border border-border px-3">
-            <CalendarDays className="h-4 w-4 text-muted" />
-            <select
-              value={period}
-              onChange={(event) =>
-                setPeriod(event.target.value as DashboardPeriod)
-              }
-              className="h-10 bg-transparent text-sm outline-none"
-              disabled={dashboardLoading}
-            >
-              {periodOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={dashboardLoading}
-            className="flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm transition-colors hover:bg-elevated disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${dashboardLoading ? "animate-spin" : ""}`}
-            />
+          <Chips<DashboardPeriod>
+            value={period}
+            onChange={setPeriod}
+            items={PERIODS}
+          />
+          <Button variant="outline" size="sm" onClick={fetchDashboard} disabled={loading}>
+            <RefreshCw className={cn("mr-2 h-4 w-4", loading && "animate-spin")} />
             Refresh
-          </button>
+          </Button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Loading */}
-      {dashboardLoading && !data && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <Card key={index} className="h-32 animate-pulse bg-elevated" />
-          ))}
-        </div>
-      )}
-
-      {/* Error */}
-      {dashboardError && !data && (
-        <Card className="p-6 text-center">
-          <p className="font-semibold text-destructive">
-            Unable to load dashboard
-          </p>
-          <p className="mt-2 text-sm text-muted">
-            {String(dashboardErrorInfo || "Something went wrong.")}
-          </p>
-          <button
-            type="button"
-            onClick={refresh}
-            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
-          >
-            Try again
-          </button>
+      {initialLoad ? (
+        <DashboardSkeleton />
+      ) : error && !data ? (
+        <Card>
+          <ErrorState
+            title="Unable to load dashboard"
+            description={errMsg(errorInfo, "Something went wrong.")}
+            onRetry={fetchDashboard}
+            retrying={loading}
+          />
         </Card>
-      )}
-
-      {data && (
-        <>
-          {/* Filter dates */}
-          <p className="text-xs text-muted">
-            Showing data from{" "}
-            <span className="font-medium text-foreground">
-              {data.filters.start_date || "Beginning"}
-            </span>{" "}
-            to{" "}
-            <span className="font-medium text-foreground">
-              {data.filters.end_date || "Present"}
-            </span>
-            {dashboardLoading && " · Updating..."}
-          </p>
-
-          {/* Overview */}
-          <section>
-            <SectionTitle
-              title="Platform overview"
-              description="Lifetime totals and current platform status."
-            />
-
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard
-                label="Total users"
-                value={data.overview.lifetime.total_users}
-                icon={Users}
-                href="/admin/users"
-                description={`${data.users.lifetime.active_users} active users`}
-              />
-              <StatCard
-                label="Total admins"
-                value={data.overview.lifetime.total_admins}
-                icon={ShieldCheck}
-                description={`${data.users.lifetime.super_admins} super admins`}
-              />
-              <StatCard
-                label="Total matches"
-                value={data.overview.lifetime.total_matches}
-                icon={Trophy}
-                href="/admin/matches"
-                description={`${data.overview.current.live_matches} live now`}
-              />
-              <StatCard
-                label="Total bets"
-                value={data.overview.lifetime.total_bets}
-                icon={Target}
-                description={`${data.bets.lifetime.pending} pending bets`}
-              />
-              <StatCard
-                label="Wallet balance"
-                value={money(data.overview.lifetime.total_wallet_balance)}
-                icon={Wallet}
-                description="Current player wallet balance"
-              />
-              <StatCard
-                label="New users"
-                value={data.overview.selected_period.new_users}
-                icon={Users}
-                description="Selected period"
-              />
-              <StatCard
-                label="Deposits approved"
-                value={money(data.overview.selected_period.deposits_approved_amount)}
-                icon={ArrowDownToLine}
-                href="/admin/deposits"
-                description="Selected period"
-              />
-              <StatCard
-                label="Withdrawals paid"
-                value={money(data.overview.selected_period.withdrawals_paid_amount)}
-                icon={ArrowUpFromLine}
-                href="/admin/withdrawals"
-                description="Selected period"
-              />
+      ) : data && charts ? (
+        <div className={cn("space-y-6 transition-opacity", loading && "opacity-70")}>
+          {/* Refresh failed but we still have data */}
+          {error && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm">
+              <span className="text-danger">
+                {errMsg(errorInfo, "Couldn't refresh. Showing the last loaded data.")}
+              </span>
+              <button type="button" onClick={fetchDashboard} className="font-semibold text-primary">
+                Retry
+              </button>
             </div>
-          </section>
+          )}
 
-          {/* Current status */}
-          <section>
-            <SectionTitle
-              title="Current status"
-              description="Live operational counts, independent of the selected period."
-            />
+          {/* Needs attention */}
+          <Reveal>
+            {data.overview.current.pending_deposits + data.overview.current.pending_withdrawals > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {data.overview.current.pending_deposits > 0 && (
+                  <AttentionCard
+                    href="/admin/deposits"
+                    icon={ArrowDownToLine}
+                    label={data.overview.current.pending_deposits === 1 ? "pending deposit" : "pending deposits"}
+                    count={data.overview.current.pending_deposits}
+                  />
+                )}
+                {data.overview.current.pending_withdrawals > 0 && (
+                  <AttentionCard
+                    href="/admin/withdrawals"
+                    icon={ArrowUpFromLine}
+                    label={data.overview.current.pending_withdrawals === 1 ? "pending withdrawal" : "pending withdrawals"}
+                    count={data.overview.current.pending_withdrawals}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-sm font-medium text-primary">
+                <CheckCircle2 className="h-4 w-4" />
+                All caught up. No pending deposits or withdrawals.
+              </div>
+            )}
+          </Reveal>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <StatCard
-                label="Active users"
-                value={data.overview.current.active_users}
-                icon={Users}
-                href="/admin/users"
-              />
-              <StatCard
-                label="Live matches"
-                value={data.overview.current.live_matches}
-                icon={Activity}
-                href="/admin/matches"
-              />
-              <StatCard
-                label="Pending deposits"
-                value={data.overview.current.pending_deposits}
-                icon={ArrowDownToLine}
-                href="/admin/deposits"
-              />
-              <StatCard
-                label="Pending withdrawals"
-                value={data.overview.current.pending_withdrawals}
-                icon={ArrowUpFromLine}
-                href="/admin/withdrawals"
-              />
+          {/* KPIs */}
+          <Reveal>
+            <section>
+              <SectionTitle title="Financial overview" description={`Money in and out · ${periodLabel}`} />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Kpi
+                  label="Wallet balance"
+                  value={num(data.overview.lifetime.total_wallet_balance)}
+                  format={(n) => inr(Math.round(n), false)}
+                  icon={Wallet}
+                  tone="primary"
+                  hint="Held across all players"
+                />
+                <Kpi
+                  label="Deposits approved"
+                  value={num(data.overview.selected_period.deposits_approved_amount)}
+                  format={(n) => inr(Math.round(n), false)}
+                  icon={ArrowDownToLine}
+                  tone="info"
+                  hint={`${data.deposits.selected_period.approved} approved requests`}
+                  spark={charts.cash.series[0].values}
+                  href="/admin/deposits"
+                />
+                <Kpi
+                  label="Withdrawals paid"
+                  value={num(data.overview.selected_period.withdrawals_paid_amount)}
+                  format={(n) => inr(Math.round(n), false)}
+                  icon={ArrowUpFromLine}
+                  tone="warning"
+                  hint={`${data.withdrawals.selected_period.paid} paid requests`}
+                  spark={charts.cash.series[1].values}
+                  href="/admin/withdrawals"
+                />
+                {(() => {
+                  const net =
+                    num(data.overview.selected_period.deposits_approved_amount) -
+                    num(data.overview.selected_period.withdrawals_paid_amount);
+                  return (
+                    <Kpi
+                      label="Net cash flow"
+                      value={net}
+                      format={(n) => signedMoney(Math.round(n))}
+                      icon={net >= 0 ? TrendingUp : TrendingDown}
+                      tone={net >= 0 ? "primary" : "danger"}
+                      hint="Deposits minus withdrawals"
+                    />
+                  );
+                })()}
+              </div>
+            </section>
+          </Reveal>
+
+          <Reveal>
+            <section>
+              <SectionTitle title="Betting & growth" description={`Activity · ${periodLabel}`} />
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Kpi
+                  label="Bet stakes"
+                  value={num(data.bets.selected_period.total_stake)}
+                  format={(n) => inr(Math.round(n), false)}
+                  icon={Target}
+                  tone="info"
+                  hint={`${data.bets.selected_period.total_bets} bets placed`}
+                  spark={charts.bets.series[0].values}
+                />
+                <Kpi
+                  label="Stakes minus payouts"
+                  value={num(data.bets.selected_period.total_stake) - num(data.bets.selected_period.total_winning_payout)}
+                  format={(n) => signedMoney(Math.round(n))}
+                  icon={Scale}
+                  tone="accent"
+                  hint="Before pending bets & refunds"
+                />
+                <Kpi
+                  label="New users"
+                  value={num(data.overview.selected_period.new_users)}
+                  icon={UserPlus}
+                  tone="primary"
+                  hint={`${data.overview.lifetime.total_users} total users`}
+                  spark={charts.users.series[0].values}
+                  href="/admin/users"
+                />
+                <Kpi
+                  label="Win rate"
+                  value={percent(num(data.bets.selected_period.won), num(data.bets.selected_period.won) + num(data.bets.selected_period.lost))}
+                  format={(n) => `${n.toFixed(1)}%`}
+                  icon={Trophy}
+                  tone="warning"
+                  hint={`${data.bets.selected_period.won} won · ${data.bets.selected_period.lost} lost`}
+                />
+              </div>
+            </section>
+          </Reveal>
+
+          {/* Main chart + bet outcomes */}
+          <Reveal>
+            <div className="grid gap-4 lg:grid-cols-3">
+              <ChartCard
+                className="lg:col-span-2"
+                title="Trends"
+                subtitle="Hover the chart for exact values. Tap a legend chip to hide a series."
+                action={
+                  <div className="w-full max-w-xs sm:w-auto">
+                    <Tabs<ChartTab>
+                      id="dash-chart"
+                      value={chartTab}
+                      onChange={setChartTab}
+                      tabs={[
+                        { value: "cash", label: "Cash flow" },
+                        { value: "bets", label: "Stakes" },
+                        { value: "users", label: "Users" },
+                      ]}
+                    />
+                  </div>
+                }
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={chartTab}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {!hasChartData(charts[chartTab]) ? (
+                      <EmptyState
+                        size="sm"
+                        icon={<Activity className="h-5 w-5" />}
+                        title="No activity in this period"
+                        hint="Try a longer date range."
+                      />
+                    ) : chartTab === "users" ? (
+                      <>
+                        <div className="mb-4 flex items-center gap-2 text-sm">
+                          <span className="font-semibold tabular-nums">
+                            {sum(charts.users.series[0].values)}
+                          </span>
+                          <span className="text-muted">new registrations</span>
+                        </div>
+                        <BarChart
+                          labels={charts.users.labels}
+                          values={charts.users.series[0].values}
+                          tone="accent"
+                        />
+                      </>
+                    ) : (
+                      <AreaChart
+                        labels={charts[chartTab].labels}
+                        series={charts[chartTab].series}
+                        format={(n) => inr(Math.round(n), false)}
+                        axisFormat={compactINR}
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </ChartCard>
+
+              <ChartCard title="Bet outcomes" subtitle={periodLabel}>
+                {num(data.bets.selected_period.total_bets) === 0 ? (
+                  <EmptyState size="sm" icon={<Target className="h-5 w-5" />} title="No bets yet" hint="Bets placed in this period will appear here." />
+                ) : (
+                  <DonutChart
+                    centerValue={<AnimatedNumber value={num(data.bets.selected_period.total_bets)} />}
+                    centerLabel="bets"
+                    segments={[
+                      { label: "Won", value: num(data.bets.selected_period.won), tone: "primary" },
+                      { label: "Lost", value: num(data.bets.selected_period.lost), tone: "danger" },
+                      { label: "Pending", value: num(data.bets.selected_period.pending), tone: "warning" },
+                      { label: "Refunded", value: num(data.bets.selected_period.refunded), tone: "info" },
+                    ]}
+                  />
+                )}
+
+                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4 text-sm">
+                  <div>
+                    <p className="text-xs text-muted">Total stake</p>
+                    <p className="font-semibold tabular-nums">{money(data.bets.selected_period.total_stake)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted">Winning payouts</p>
+                    <p className="font-semibold tabular-nums">{money(data.bets.selected_period.total_winning_payout)}</p>
+                  </div>
+                </div>
+              </ChartCard>
             </div>
-          </section>
+          </Reveal>
 
-          {/* Charts */}
-          <section>
-            <SectionTitle
-              title="Analytics"
-              description="Activity during the selected period."
-            />
+          {/* Platform health */}
+          <Reveal>
+            <section>
+              <SectionTitle title="Platform health" description="Current status, independent of the selected period." />
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <ChartPanel
-                title="Deposits approved"
-                data={data.charts.deposits}
-                format="currency"
-              />
-              <ChartPanel
-                title="Withdrawals paid"
-                data={data.charts.withdrawals}
-                format="currency"
-              />
-              <ChartPanel
-                title="Bet stakes"
-                data={data.charts.bets}
-                format="currency"
-              />
-              <ChartPanel
-                title="User registrations"
-                data={data.charts.registrations}
-                format="count"
-              />
-            </div>
-          </section>
+              <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <StatTile label="Total users" value={num(data.overview.lifetime.total_users)} icon={Users} tone="bg-info/10 text-info" />
+                <StatTile label="Total admins" value={num(data.overview.lifetime.total_admins)} icon={ShieldCheck} tone="bg-accent/10 text-accent" />
+                <StatTile label="Total matches" value={num(data.overview.lifetime.total_matches)} icon={Trophy} tone="bg-warning/10 text-warning" />
+                <StatTile label="Total bets" value={num(data.overview.lifetime.total_bets)} icon={Target} tone="bg-primary/10 text-primary" />
+              </div>
 
-          {/* Detailed statistics */}
-          <section>
-            <SectionTitle title="Detailed statistics" />
+              <div className="grid gap-4 lg:grid-cols-3">
+                <ChartCard
+                  title="Matches"
+                  action={
+                    num(data.overview.current.live_matches) > 0 ? (
+                      <Link href="/admin/matches" className="inline-flex items-center gap-1.5 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger">
+                        <span className="relative flex size-2">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger opacity-75" />
+                          <span className="relative inline-flex size-2 rounded-full bg-danger" />
+                        </span>
+                        {data.overview.current.live_matches} live
+                      </Link>
+                    ) : undefined
+                  }
+                >
+                  <DonutChart
+                    centerValue={<AnimatedNumber value={num(data.matches.lifetime.total_matches)} />}
+                    centerLabel="matches"
+                    segments={[
+                      { label: "Upcoming", value: num(data.matches.current.upcoming), tone: "info" },
+                      { label: "Live", value: num(data.matches.current.live), tone: "danger" },
+                      { label: "Bet closed", value: num(data.matches.current.bet_closed), tone: "warning" },
+                      { label: "Completed", value: num(data.matches.lifetime.completed), tone: "primary" },
+                      { label: "Cancelled", value: num(data.matches.lifetime.cancelled), tone: "muted" },
+                    ]}
+                  />
+                </ChartCard>
 
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Users</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total users" value={data.users.lifetime.total_users} />
-                  <DetailRow label="Active users" value={data.users.lifetime.active_users} />
-                  <DetailRow label="Inactive users" value={data.users.lifetime.inactive_users} />
-                  <DetailRow label="New registrations" value={data.users.selected_period.new_registrations} />
-                  <DetailRow label="Regular admins" value={data.users.lifetime.regular_admins} />
-                  <DetailRow label="Super admins" value={data.users.lifetime.super_admins} />
-                </div>
-              </Card>
+                <ChartCard title="User base">
+                  <DonutChart
+                    centerValue={<AnimatedNumber value={num(data.users.lifetime.total_users)} />}
+                    centerLabel="users"
+                    segments={[
+                      { label: "Active", value: num(data.users.lifetime.active_users), tone: "primary" },
+                      { label: "Inactive", value: num(data.users.lifetime.inactive_users), tone: "muted" },
+                    ]}
+                  />
+                  <div className="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4 text-sm">
+                    <div>
+                      <p className="text-xs text-muted">Regular admins</p>
+                      <p className="font-semibold tabular-nums">{data.users.lifetime.regular_admins}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted">Super admins</p>
+                      <p className="font-semibold tabular-nums">{data.users.lifetime.super_admins}</p>
+                    </div>
+                  </div>
+                </ChartCard>
 
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Matches</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total matches" value={data.matches.lifetime.total_matches} />
-                  <DetailRow label="Upcoming" value={data.matches.current.upcoming} />
-                  <DetailRow label="Live" value={data.matches.current.live} />
-                  <DetailRow label="Bet closed" value={data.matches.current.bet_closed} />
-                  <DetailRow label="Completed" value={data.matches.lifetime.completed} />
-                  <DetailRow label="Cancelled" value={data.matches.lifetime.cancelled} />
-                  <DetailRow label="Created in period" value={data.matches.selected_period.matches_created} />
-                </div>
-              </Card>
+                <ChartCard title="Request pipeline" subtitle={periodLabel}>
+                  <div className="space-y-6">
+                    <SplitBar
+                      title="Deposits"
+                      segments={[
+                        { label: "Approved", value: num(data.deposits.selected_period.approved), tone: "primary" },
+                        { label: "Pending", value: num(data.deposits.selected_period.pending), tone: "warning" },
+                        { label: "Rejected", value: num(data.deposits.selected_period.rejected), tone: "danger" },
+                      ]}
+                      footer={<>Approved amount <b className="text-foreground">{money(data.deposits.selected_period.total_approved_amount)}</b></>}
+                    />
+                    <SplitBar
+                      title="Withdrawals"
+                      segments={[
+                        { label: "Paid", value: num(data.withdrawals.selected_period.paid), tone: "primary" },
+                        { label: "Pending", value: num(data.withdrawals.selected_period.pending), tone: "warning" },
+                        { label: "Rejected", value: num(data.withdrawals.selected_period.rejected), tone: "danger" },
+                      ]}
+                      footer={<>Paid amount <b className="text-foreground">{money(data.withdrawals.selected_period.total_paid_amount)}</b></>}
+                    />
+                  </div>
+                </ChartCard>
+              </div>
+            </section>
+          </Reveal>
 
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Bets</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total bets" value={data.bets.selected_period.total_bets} />
-                  <DetailRow label="Pending" value={data.bets.selected_period.pending} />
-                  <DetailRow label="Won" value={data.bets.selected_period.won} />
-                  <DetailRow label="Lost" value={data.bets.selected_period.lost} />
-                  <DetailRow label="Refunded" value={data.bets.selected_period.refunded} />
-                  <DetailRow label="Total stake" value={money(data.bets.selected_period.total_stake)} />
-                  <DetailRow label="Winning payouts" value={money(data.bets.selected_period.total_winning_payout)} />
-                </div>
-              </Card>
+          {/* Wallet flow */}
+          <Reveal>
+            {(() => {
+              const w = data.wallet.selected_period;
+              const credits = num(w.total_credits);
+              const debits = num(w.total_debits);
+              const net = credits - debits;
 
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Deposits</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total requests" value={data.deposits.selected_period.total_requests} />
-                  <DetailRow label="Pending" value={data.deposits.selected_period.pending} />
-                  <DetailRow label="Approved" value={data.deposits.selected_period.approved} />
-                  <DetailRow label="Rejected" value={data.deposits.selected_period.rejected} />
-                  <DetailRow label="Approved amount" value={money(data.deposits.selected_period.total_approved_amount)} />
-                </div>
-              </Card>
+              return (
+                <ChartCard
+                  title="Wallet flow"
+                  subtitle={`Where player money came from and went · ${periodLabel}`}
+                  action={
+                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", net >= 0 ? "bg-primary/10 text-primary" : "bg-danger/10 text-danger")}>
+                      {net >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
+                      Net {signedMoney(net)}
+                    </span>
+                  }
+                >
+                  <div className="grid gap-8 md:grid-cols-2">
+                    <div>
+                      <div className="mb-4 flex items-baseline justify-between">
+                        <p className="text-sm font-semibold">Credits</p>
+                        <p className="font-bold tabular-nums text-primary">{money(credits)}</p>
+                      </div>
+                      <BreakdownList
+                        format={(n) => inr(n, false)}
+                        items={[
+                          { label: "Deposits", value: num(w.deposit_credits), tone: "info" },
+                          { label: "Winnings", value: num(w.winnings_credits), tone: "primary" },
+                          { label: "Bet refunds", value: num(w.bet_refund_credits), tone: "accent" },
+                          { label: "Withdrawal refunds", value: num(w.withdrawal_refund_credits), tone: "warning" },
+                          { label: "Adjustments", value: num(w.adjustment_credits), tone: "muted" },
+                        ]}
+                      />
+                    </div>
 
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Withdrawals</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total requests" value={data.withdrawals.selected_period.total_requests} />
-                  <DetailRow label="Pending" value={data.withdrawals.selected_period.pending} />
-                  <DetailRow label="Paid" value={data.withdrawals.selected_period.paid} />
-                  <DetailRow label="Rejected" value={data.withdrawals.selected_period.rejected} />
-                  <DetailRow label="Paid amount" value={money(data.withdrawals.selected_period.total_paid_amount)} />
-                </div>
-              </Card>
-
-              <Card className="p-4">
-                <h3 className="mb-4 font-semibold">Wallet transactions</h3>
-                <div className="space-y-3 text-sm">
-                  <DetailRow label="Total credits" value={money(data.wallet.selected_period.total_credits)} />
-                  <DetailRow label="Total debits" value={money(data.wallet.selected_period.total_debits)} />
-                  <DetailRow label="Deposit credits" value={money(data.wallet.selected_period.deposit_credits)} />
-                  <DetailRow label="Winning credits" value={money(data.wallet.selected_period.winnings_credits)} />
-                  <DetailRow label="Bet refunds" value={money(data.wallet.selected_period.bet_refund_credits)} />
-                  <DetailRow label="Withdrawal refunds" value={money(data.wallet.selected_period.withdrawal_refund_credits)} />
-                  <DetailRow label="Bet debits" value={money(data.wallet.selected_period.bet_debits)} />
-                  <DetailRow label="Withdrawal debits" value={money(data.wallet.selected_period.withdrawal_debits)} />
-                  <DetailRow label="Adjustment credits" value={money(data.wallet.selected_period.adjustment_credits)} />
-                  <DetailRow label="Adjustment debits" value={money(data.wallet.selected_period.adjustment_debits)} />
-                </div>
-              </Card>
-            </div>
-          </section>
+                    <div>
+                      <div className="mb-4 flex items-baseline justify-between">
+                        <p className="text-sm font-semibold">Debits</p>
+                        <p className="font-bold tabular-nums text-danger">{money(debits)}</p>
+                      </div>
+                      <BreakdownList
+                        format={(n) => inr(n, false)}
+                        items={[
+                          { label: "Bets placed", value: num(w.bet_debits), tone: "danger" },
+                          { label: "Withdrawals", value: num(w.withdrawal_debits), tone: "warning" },
+                          { label: "Adjustments", value: num(w.adjustment_debits), tone: "muted" },
+                        ]}
+                      />
+                    </div>
+                  </div>
+                </ChartCard>
+              );
+            })()}
+          </Reveal>
 
           {/* Recent activity */}
-          <section>
-            <div className="mb-4 flex items-center justify-between">
-              <SectionTitle
-                title="Recent activity"
-                description="Latest registrations, deposits, withdrawals and bets."
-              />
-            </div>
+          <Reveal>
+            <section>
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                <SectionTitle
+                  title="Recent activity"
+                  description="Latest registrations, deposits, withdrawals and bets."
+                />
+                <Chips<FeedFilter>
+                  value={feed}
+                  onChange={setFeed}
+                  items={[
+                    { value: "all", label: "All" },
+                    { value: "deposit", label: "Deposits" },
+                    { value: "withdrawal", label: "Withdrawals" },
+                    { value: "bet", label: "Bets" },
+                    { value: "user_registration", label: "Sign-ups" },
+                  ]}
+                />
+              </div>
 
-            <Card className="overflow-hidden">
-              {data.recent_activity.length === 0 ? (
-                <p className="py-10 text-center text-sm text-muted">
-                  No recent activity found.
-                </p>
-              ) : (
-                <div className="divide-y divide-border">
-                  {data.recent_activity.map((activity, index) => (
-                    <div
-                      key={`${activity.type}-${activity.user_id}-${activity.timestamp}-${index}`}
-                      className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                          {activity.type === "deposit" ? (
-                            <ArrowDownToLine className="h-4 w-4" />
-                          ) : activity.type === "withdrawal" ? (
-                            <ArrowUpFromLine className="h-4 w-4" />
-                          ) : activity.type === "bet" ? (
-                            <Target className="h-4 w-4" />
-                          ) : (
-                            <Users className="h-4 w-4" />
-                          )}
-                        </div>
+              <Card className="overflow-hidden p-0">
+                {activity.length === 0 ? (
+                  <EmptyState
+                    size="sm"
+                    icon={<Activity className="h-5 w-5" />}
+                    title="No recent activity"
+                    hint={feed === "all" ? "New activity will show up here." : "Nothing of this type yet."}
+                  />
+                ) : (
+                  <motion.ul
+                    key={feed}
+                    initial="hidden"
+                    animate="show"
+                    variants={{ hidden: {}, show: { transition: { staggerChildren: 0.04 } } }}
+                    className="divide-y divide-border"
+                  >
+                    {activity.map((a, i) => {
+                      const meta = ACTIVITY[a.type] ?? ACTIVITY.user_registration;
+                      const Icon = meta.icon;
 
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {activity.user_name}
-                          </p>
-                          <p className="text-xs text-muted">
-                            {activity.user_mobile} ·{" "}
-                            {activityLabel[activity.type] || activity.type}
-                          </p>
-                          <p className="mt-1 text-xs text-muted">
-                            {formatDateTime(activity.timestamp)}
-                          </p>
-                        </div>
-                      </div>
+                      return (
+                        <motion.li
+                          key={`${a.type}-${a.user_id}-${a.timestamp}-${i}`}
+                          variants={{
+                            hidden: { opacity: 0, x: -10 },
+                            show: { opacity: 1, x: 0, transition: { duration: 0.25 } },
+                          }}
+                          className="flex items-center gap-3 p-4 transition-colors hover:bg-elevated/60"
+                        >
+                          <div className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", TONE_BG[meta.tone])}>
+                            <Icon className="h-4 w-4" />
+                          </div>
 
-                      <div className="flex items-center gap-3 pl-12 sm:pl-0">
-                        {activity.amount !== null && (
-                          <span className="text-sm font-semibold tabular-nums">
-                            {money(activity.amount)}
-                          </span>
-                        )}
-                        <StatusBadge status={activity.status} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
-          </section>
-        </>
-      )}
-    </div>
-  );
-}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold">{a.user_name}</p>
+                            <p className="truncate text-xs text-muted">
+                              {a.user_mobile} · {meta.label}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted">{formatDateTime(a.timestamp)}</p>
+                          </div>
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-muted">{label}</span>
-      <span className="font-medium tabular-nums">{value}</span>
+                          <div className="shrink-0 space-y-1.5 text-right">
+                            {a.amount != null && (
+                              <p className="text-sm font-semibold tabular-nums">{money(a.amount)}</p>
+                            )}
+                            <StatusBadge status={a.status} />
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </motion.ul>
+                )}
+              </Card>
+            </section>
+          </Reveal>
+        </div>
+      ) : null}
     </div>
   );
 }

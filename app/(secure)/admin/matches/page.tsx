@@ -5,32 +5,30 @@ import {
   CalendarClock,
   CheckCircle2,
   CircleDot,
-  Info,
   LayoutList,
   Plus,
   Radio
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { MATCHES } from "@/constants";
+import { MATCHES, TEAMS } from "@/constants";
 import {
   cancelMatchAction,
   clearCancelMatchAction,
   clearCreateMatchAction,
   clearEditMatchAction,
   clearGetAllMatchesAction,
+  clearGetAllTeamsAction,
   clearRefundMatchBetsAction,
   createMatchAction,
   editMatchAction,
   getAllMatchesAction,
-  refundMatchBetsAction,
-  clearGetAllTeamsAction,
   getAllTeamsAction,
+  refundMatchBetsAction,
 } from "@/store/actions";
-import type { TeamData } from "@/types/matches/responses";
-import { TEAMS } from "@/constants";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import type { TeamData } from "@/types/matches/responses";
 import { GetAllMatchesResponse } from "@/types/matches/responses";
 
 import {
@@ -40,6 +38,8 @@ import {
   listVariants,
 } from "@/components/admin/shared";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { Pagination } from "@/components/common/pagination";
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchCard } from "@/components/matches/MatchCard";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
@@ -51,7 +51,6 @@ import { Skeleton } from "@/components/skeletons/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/ui/tabs";
-import { Pagination } from "@/components/common/pagination";
 
 
 type F =
@@ -61,6 +60,25 @@ type F =
   | "BET_CLOSED"
   | "COMPLETED"
   | "CANCELLED";
+
+function MatchesSkeleton() {
+  return (
+    <div className="space-y-3" role="status" aria-busy="true">
+      <span className="sr-only">Loading matches</span>
+      {[0, 1, 2, 3].map((i) => (
+        <Card key={i} className="flex items-center gap-4 p-4">
+          <Skeleton className="size-12 shrink-0 rounded-xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+          <Skeleton className="hidden h-6 w-20 rounded-full sm:block" />
+          <Skeleton className="h-8 w-24 rounded-lg" />
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminMatches() {
   const dispatch = useAppDispatch();
@@ -129,6 +147,7 @@ export default function AdminMatches() {
     loading: teamsLoading,
     successData: teamsData,
     error: teamsError,
+    errorInfo: teamsErrorInfo,
   } = useAppSelector((state) => state.getAllTeamsReducer);
 
   const teams: TeamData[] = teamsData?.results || [];
@@ -158,11 +177,62 @@ export default function AdminMatches() {
     };
   }, [dispatch]);
 
+  const [knownTeams, setKnownTeams] = useState<Record<string, TeamData>>({});
+  const lastTeamQuery = useRef("");
+
+  const loadTeams = useCallback(
+    (search = "") => {
+      lastTeamQuery.current = search;
+
+      const params = new URLSearchParams({ page: "1", page_size: "20" });
+      if (search.trim()) params.set("search", search.trim());
+
+      dispatch(getAllTeamsAction({ endPoint: `${TEAMS}?${params.toString()}` }));
+    },
+    [dispatch]
+  );
+
+  // stable: the modal debounces and calls this
+  const searchTeams = useCallback(
+    (query: string) => {
+      if (query.trim() === lastTeamQuery.current.trim()) return;
+      loadTeams(query);
+    },
+    [loadTeams]
+  );
+
+  // remember every team we've seen so selections survive a search
   useEffect(() => {
-    if (teamsError) {
-      toast.error("Unable to load teams. Please try again.");
-    }
-  }, [teamsError]);
+    const results = (teamsData?.results ?? []) as TeamData[];
+    if (!results.length) return;
+
+    setKnownTeams((prev) => {
+      const next = { ...prev };
+      results.forEach((t) => {
+        next[String(t.id)] = t;
+      });
+      return next;
+    });
+  }, [teamsData]);
+
+  // when the form closes, restore the default (unsearched) list
+  useEffect(() => {
+    if (!form && lastTeamQuery.current) loadTeams();
+  }, [form, loadTeams]);
+
+  useEffect(() => {
+    loadTeams();
+    return () => {
+      dispatch(clearGetAllTeamsAction());
+    };
+  }, [dispatch, loadTeams]);
+
+  useEffect(() => {
+    if (!teamsError) return;
+
+    toast.error(errMsg(teamsErrorInfo, "Unable to load teams. Please try again."));
+    dispatch(clearGetAllTeamsAction());
+  }, [teamsError, teamsErrorInfo, dispatch]);
 
   const saving = createMatchLoading || editMatchLoading;
 
@@ -173,7 +243,7 @@ export default function AdminMatches() {
       upcoming: matches.filter((m) => m.status === "UPCOMING").length,
       completed: matches.filter((m) => m.status === "COMPLETED").length,
     }),
-    [matches]
+    [matches, total]
   );
 
   const refetch = () =>
@@ -193,6 +263,11 @@ export default function AdminMatches() {
 
   const openEdit = (m: GetAllMatchesResponse["results"][number]) => {
     setErrors({});
+
+    const seed: Record<string, TeamData> = {};
+    if (m.team_a_details) seed[String(m.team_a_details.id)] = m.team_a_details as TeamData;
+    if (m.team_b_details) seed[String(m.team_b_details.id)] = m.team_b_details as TeamData;
+    setKnownTeams((prev) => ({ ...prev, ...seed }));
 
     setForm({
       id: m.id,
@@ -239,13 +314,8 @@ export default function AdminMatches() {
 
     if (Object.keys(e).length) return;
 
-    const teamA = teams.find(
-      (team) => String(team.id) === form.teamAId
-    );
-
-    const teamB = teams.find(
-      (team) => String(team.id) === form.teamBId
-    );
+    const teamA = knownTeams[form.teamAId];
+    const teamB = knownTeams[form.teamBId];
 
     const payload = {
       title: form.title.trim() ||
@@ -494,6 +564,7 @@ export default function AdminMatches() {
             className="transition-transform active:scale-95"
             onClick={() => {
               setErrors({});
+              if (teams.length === 0 && !teamsLoading) loadTeams();
               setForm({ ...emptyForm });
             }}
           >
@@ -542,53 +613,64 @@ export default function AdminMatches() {
           transition={{ duration: 0.2 }}
         >
           {getAllMatchesLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-24 w-full rounded-2xl" />
-              ))}
-            </div>
+            <MatchesSkeleton />
           ) : error ? (
             <Card>
-              <EmptyState
-                icon={<Info className="h-7 w-7" />}
+              <ErrorState
                 title="Unable to load matches"
-                hint={errMsg(error, "Please try again.")}
-                action={<Button onClick={refetch}>Try again</Button>}
+                description={error}
+                onRetry={() => {
+                  setError("");
+                  refetch();
+                }}
               />
             </Card>
           ) : matches.length === 0 ? (
             <Card>
               <EmptyState
                 icon={<CircleDot className="h-7 w-7" />}
-                title="No matches found"
-                hint="There are no matches available for this filter."
+                title={filter === "all" ? "No matches yet" : "No matches found"}
+                hint={
+                  filter === "all"
+                    ? "Create your first match to get started."
+                    : "There are no matches available for this filter."
+                }
+                action={
+                  filter === "all" ? (
+                    <Button
+                      onClick={() => {
+                        setErrors({});
+                        setForm({ ...emptyForm });
+                      }}
+                    >
+                      <Plus className="h-4 w-4" />
+                      Create match
+                    </Button>
+                  ) : undefined
+                }
               />
             </Card>
           ) : (
             <>
-              <>
-                <MatchTable
-                  matches={matches}
-                  onEdit={openEdit}
-                  onSetWinner={handleSetWinner}
-                  onCancel={handleCancel}
-                />
-
-                <MatchCard
-                  matches={matches}
-                  onEdit={openEdit}
-                  onSetWinner={handleSetWinner}
-                  onCancel={handleCancel}
-                />
-
-                <Pagination
-                  page={page}
-                  total={total}
-                  pageSize={PAGE_SIZE}
-                  itemLabel="matches"
-                  onPageChange={setPage}
-                />
-              </>
+              <MatchTable
+                matches={matches}
+                onEdit={openEdit}
+                onSetWinner={handleSetWinner}
+                onCancel={handleCancel}
+              />
+              <MatchCard
+                matches={matches}
+                onEdit={openEdit}
+                onSetWinner={handleSetWinner}
+                onCancel={handleCancel}
+              />
+              <Pagination
+                page={page}
+                total={total}
+                pageSize={PAGE_SIZE}
+                itemLabel="matches"
+                onPageChange={setPage}
+              />
             </>
           )}
         </motion.div>
@@ -600,7 +682,9 @@ export default function AdminMatches() {
         errors={errors}
         saving={saving}
         teams={teams}
+        knownTeams={knownTeams}
         teamsLoading={teamsLoading}
+        onSearchTeams={searchTeams}
         onClose={() => setForm(null)}
         onChange={up}
         onSubmit={submit}

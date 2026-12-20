@@ -2,11 +2,12 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  BadgeCheck,
   ImagePlus,
-  Info,
+  Layers,
   Pencil,
   Plus,
-  Users
+  Users,
 } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
@@ -24,35 +25,30 @@ import {
   getTeamByIDAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import type {
-  TeamData
-} from "@/types/matches/responses";
+import type { TeamData } from "@/types/matches/responses";
 
 import {
   PageHeader,
+  StatTile,
   errMsg,
+  itemVariants,
   listVariants,
 } from "@/components/admin/shared";
 import {
+  LEAGUES,
   TeamFormModal,
   type TeamForm,
 } from "@/components/admin/TeamFormModal";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { Pagination } from "@/components/common/pagination";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chips } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
-const LEAGUES = [
-  { value: "IPL", label: "Indian Premier League" },
-  { value: "WPL", label: "Women's Premier League" },
-  { value: "BBL", label: "Big Bash League" },
-  { value: "SA20", label: "South Africa T20 League" },
-  { value: "HUNDRED", label: "The Hundred" },
-  { value: "INTERNATIONAL", label: "International" },
-  { value: "UNDER_19", label: "Under-19" },
-];
+const PAGE_SIZE = 10;
 
 const emptyForm: TeamForm = {
   name: "",
@@ -62,8 +58,6 @@ const emptyForm: TeamForm = {
   existingImage: null,
   is_active: true,
 };
-
-const PAGE_SIZE = 10;
 
 const LEAGUE_FILTERS = [
   { value: "ALL", label: "All" },
@@ -77,6 +71,28 @@ const LEAGUE_FILTERS = [
 ];
 
 type LeagueFilter = (typeof LEAGUE_FILTERS)[number]["value"];
+
+function TeamsSkeleton() {
+  return (
+    <div
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      role="status"
+      aria-busy="true"
+    >
+      <span className="sr-only">Loading teams</span>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <Card key={i} className="flex items-center gap-4 p-4">
+          <Skeleton className="size-16 shrink-0 rounded-2xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminTeams() {
   const dispatch = useAppDispatch();
@@ -119,20 +135,16 @@ export default function AdminTeams() {
   const saving = createLoading || editLoading;
 
   const fetchTeams = useCallback(() => {
+    setError("");
+
     const params = new URLSearchParams({
       page: String(page),
       page_size: String(PAGE_SIZE),
     });
 
-    if (league !== "ALL") {
-      params.set("league", league);
-    }
+    if (league !== "ALL") params.set("league", league);
 
-    dispatch(
-      getAllTeamsAction({
-        endPoint: `${TEAMS}?${params.toString()}`,
-      })
-    );
+    dispatch(getAllTeamsAction({ endPoint: `${TEAMS}?${params.toString()}` }));
   }, [dispatch, page, league]);
 
   useEffect(() => {
@@ -147,19 +159,15 @@ export default function AdminTeams() {
   }, [dispatch, fetchTeams]);
 
   useEffect(() => {
-    if (listData) {
-      setTeams(listData.results || []);
-      setTotal(listData.count || 0);
-      setError("");
-    }
+    if (!listData) return;
+    setTeams(listData.results || []);
+    setTotal(listData.count || 0);
+    setError("");
   }, [listData]);
 
   useEffect(() => {
-    if (listError) {
-      setError(
-        listErrorInfo || "Unable to fetch teams. Please try again."
-      );
-    }
+    if (!listError) return;
+    setError(errMsg(listErrorInfo, "Unable to fetch teams. Please try again."));
   }, [listError, listErrorInfo]);
 
   useEffect(() => {
@@ -183,7 +191,7 @@ export default function AdminTeams() {
   useEffect(() => {
     if (!detailError) return;
 
-    toast.error(detailErrorInfo || "Unable to load team details.");
+    toast.error(errMsg(detailErrorInfo, "Unable to load team details."));
     setForm(null);
     dispatch(clearGetTeamByIDAction());
   }, [detailError, detailErrorInfo, dispatch]);
@@ -207,21 +215,26 @@ export default function AdminTeams() {
   }, [editData, dispatch, fetchTeams]);
 
   useEffect(() => {
-    if (createError) {
-      toast.error(createErrorInfo || "Unable to create team.");
-      dispatch(clearCreateTeamAction());
-    }
+    if (!createError) return;
+    toast.error(errMsg(createErrorInfo, "Unable to create team."));
+    dispatch(clearCreateTeamAction());
   }, [createError, createErrorInfo, dispatch]);
 
   useEffect(() => {
-    if (editError) {
-      toast.error(editErrorInfo || "Unable to update team.");
-      dispatch(clearEditTeamAction());
-    }
+    if (!editError) return;
+    toast.error(errMsg(editErrorInfo, "Unable to update team."));
+    dispatch(clearEditTeamAction());
   }, [editError, editErrorInfo, dispatch]);
+
+  const openCreate = () => {
+    dispatch(clearCreateTeamAction());
+    dispatch(clearEditTeamAction());
+    setForm({ ...emptyForm });
+  };
 
   const openEdit = (team: TeamData) => {
     dispatch(clearGetTeamByIDAction());
+
     setForm({
       id: team.id,
       name: "",
@@ -232,16 +245,11 @@ export default function AdminTeams() {
       is_active: true,
     });
 
-    dispatch(
-      getTeamByIDAction({
-        endPoint: `${TEAM_BY_ID}${team.id}/`,
-      })
-    );
+    dispatch(getTeamByIDAction({ endPoint: `${TEAM_BY_ID}${team.id}/` }));
   };
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     if (!form) return;
 
     const data = new FormData();
@@ -251,9 +259,7 @@ export default function AdminTeams() {
     data.append("league", form.league);
     data.append("is_active", String(form.is_active));
 
-    if (form.image instanceof File) {
-      data.append("image", form.image);
-    }
+    if (form.image instanceof File) data.append("image", form.image);
 
     if (form.id) {
       data.append("endPoint", `${EDIT_TEAM}${form.id}/`);
@@ -263,164 +269,165 @@ export default function AdminTeams() {
     }
   };
 
+  const showStats = !error && teams.length > 0;
+  const activeCount = teams.filter((t) => t.is_active).length;
+  const leagueCount = new Set(teams.map((t) => t.league)).size;
+
   return (
     <div className="space-y-6 pb-10">
       <PageHeader
         title="Teams"
         subtitle="Create and manage teams and their logos."
         action={
-          <Button
-            onClick={() => {
-              dispatch(clearCreateTeamAction());
-              dispatch(clearEditTeamAction());
-              setForm({ ...emptyForm });
-            }}
-          >
+          <Button className="transition-transform active:scale-95" onClick={openCreate}>
             <Plus className="h-5 w-5" />
             Create team
           </Button>
         }
       />
 
-      {!listLoading && !error && teams.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <Card className="p-4">
-            <p className="text-xs text-muted-foreground">Total teams</p>
-            <p className="mt-1 text-2xl font-semibold">{total}</p>
-          </Card>
-
-          <Card className="p-4">
-            <p className="text-xs text-muted-foreground">
-              Active on this page
-            </p>
-            <p className="mt-1 text-2xl font-semibold">
-              {teams.filter((team) => team.is_active).length}
-            </p>
-          </Card>
-
-          <Card className="col-span-2 p-4 lg:col-span-1">
-            <p className="text-xs text-muted-foreground">
-              Leagues on this page
-            </p>
-            <p className="mt-1 text-2xl font-semibold">
-              {new Set(teams.map((team) => team.league)).size}
-            </p>
-          </Card>
-        </div>
-      )}
-
-      {!listLoading && !error && (
-        <Chips
-          items={LEAGUE_FILTERS}
-          value={league}
-          onChange={(value) => {
-            setLeague(value);
-            setPage(1);
-          }}
-        />
-      )}
-
-      <AnimatePresence mode="wait" initial={false}>
+      {showStats && (
         <motion.div
-          key={listLoading ? "loading" : error ? "error" : "teams"}
           variants={listVariants}
           initial="hidden"
           animate="show"
-          exit={{ opacity: 0 }}
+          className="grid grid-cols-2 gap-3 lg:grid-cols-3"
+        >
+          <StatTile label="Total teams" value={total} icon={Users} tone="bg-info/10 text-info" />
+          <StatTile label="Active on this page" value={activeCount} icon={BadgeCheck} tone="bg-primary/10 text-primary" />
+          <div className="col-span-2 lg:col-span-1">
+            <StatTile label="Leagues on this page" value={leagueCount} icon={Layers} tone="bg-warning/10 text-warning" />
+          </div>
+        </motion.div>
+      )}
+
+      <Chips
+        items={LEAGUE_FILTERS}
+        value={league}
+        onChange={(value) => {
+          setLeague(value);
+          setPage(1);
+        }}
+      />
+
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={listLoading ? "loading" : error ? "error" : `teams-${league}-${page}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2 }}
         >
           {listLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <Skeleton key={i} className="h-28 w-full rounded-2xl" />
-              ))}
-            </div>
+            <TeamsSkeleton />
           ) : error ? (
-            <Card className="p-5">
-              <EmptyState
-                icon={<Info className="h-7 w-7" />}
+            <Card>
+              <ErrorState
                 title="Unable to load teams"
-                hint={errMsg(error, "Please try again.")}
-                action={<Button onClick={fetchTeams}>Try again</Button>}
+                description={error}
+                onRetry={fetchTeams}
               />
             </Card>
           ) : teams.length === 0 ? (
-            <Card className="p-5">
+            <Card>
               <EmptyState
                 icon={<Users className="h-7 w-7" />}
-                title="No teams found"
-                hint="Create your first team to get started."
+                title={league === "ALL" ? "No teams yet" : "No teams in this league"}
+                hint={
+                  league === "ALL"
+                    ? "Create your first team to get started."
+                    : "Try another league or create a new team."
+                }
                 action={
-                  <Button onClick={() => setForm({ ...emptyForm })}>
-                    <Plus className="mr-2 h-4 w-4" />
+                  <Button onClick={openCreate}>
+                    <Plus className="h-4 w-4" />
                     Create team
                   </Button>
                 }
               />
             </Card>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {teams.map((team, index) => (
-                <motion.div
-                  key={team.id}
-                  custom={index}
-                  variants={listVariants}
-                  className="group"
-                >
-                  <Card className="flex items-center gap-4 p-4 transition-colors hover:border-primary/40">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted">
-                      {team.image ? (
-                        <Image
-                          src={team.image}
-                          alt={team.name}
-                          width={64}
-                          height={64}
-                          unoptimized
-                          className="h-full w-full object-contain p-2"
-                        />
-                      ) : (
-                        <ImagePlus className="h-6 w-6 text-muted-foreground" />
+            <motion.div
+              variants={listVariants}
+              initial="hidden"
+              animate="show"
+              className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {teams.map((team) => (
+                <motion.div key={team.id} variants={itemVariants}>
+                  <Card className="group relative h-full overflow-hidden p-0 transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:hover:translate-y-0">
+                    <span
+                      className={cn(
+                        "block h-1 w-full",
+                        team.is_active
+                          ? "bg-gradient-to-r from-primary to-primary/0"
+                          : "bg-border"
                       )}
-                    </div>
+                    />
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h3 className="truncate font-semibold">
-                            {team.name}
-                          </h3>
-                          <p className="text-xs text-muted-foreground">
-                            {team.short_name}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${team.is_active
-                            ? "bg-success/10 text-success"
-                            : "bg-muted text-muted-foreground"
-                            }`}
-                        >
-                          {team.is_active ? "Active" : "Inactive"}
-                        </span>
+                    <div className="flex items-center gap-4 p-4">
+                      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-elevated to-surface shadow-sm ring-1 ring-border transition-transform duration-300 group-hover:scale-105">
+                        {team.image ? (
+                          <Image
+                            src={team.image}
+                            alt={team.name}
+                            width={64}
+                            height={64}
+                            unoptimized
+                            className="h-full w-full object-contain p-2"
+                          />
+                        ) : (
+                          <ImagePlus className="h-6 w-6 text-muted" />
+                        )}
                       </div>
 
-                      <p className="mt-2 truncate text-xs text-muted-foreground">
-                        {LEAGUES.find((league) => league.value === team.league)
-                          ?.label || team.league}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="truncate font-semibold">{team.name}</h3>
+                            <p className="text-xs font-semibold tracking-wide text-muted">
+                              {team.short_name}
+                            </p>
+                          </div>
 
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="mt-2 h-8 px-2"
-                        onClick={() => openEdit(team)}
-                      >
-                        <Pencil className="mr-1.5 h-3.5 w-3.5" />
-                        Edit team
-                      </Button>
+                          <span
+                            className={cn(
+                              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold",
+                              team.is_active
+                                ? "bg-primary/10 text-primary"
+                                : "bg-elevated text-muted"
+                            )}
+                          >
+                            <i
+                              className={cn(
+                                "size-1.5 rounded-full",
+                                team.is_active ? "bg-primary" : "bg-muted"
+                              )}
+                            />
+                            {team.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 truncate text-xs text-muted">
+                          {LEAGUES.find((l) => l.value === team.league)?.label ||
+                            team.league}
+                        </p>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="-ml-2 mt-1.5 h-8 px-2"
+                          onClick={() => openEdit(team)}
+                        >
+                          <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                          Edit team
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 </motion.div>
               ))}
-            </div>
+            </motion.div>
           )}
         </motion.div>
       </AnimatePresence>
@@ -437,15 +444,14 @@ export default function AdminTeams() {
 
       <TeamFormModal
         form={form}
-        saving={saving || detailLoading}
+        saving={saving}
+        loadingDetails={detailLoading}
         onClose={() => {
           if (saving || detailLoading) return;
           setForm(null);
         }}
         onChange={(data) =>
-          setForm((current) =>
-            current ? { ...current, ...data } : current
-          )
+          setForm((current) => (current ? { ...current, ...data } : current))
         }
         onSubmit={submit}
       />

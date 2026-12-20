@@ -6,17 +6,16 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
-  Info,
   Pencil,
   RotateCcw,
   Trophy,
   Users,
   Wallet,
-  XCircle,
+  XCircle
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { BETS_BY_MATCH, MATCHES, TEAMS } from "@/constants";
@@ -27,13 +26,13 @@ import {
   clearBetsByMatchAction,
   clearCancelMatchAction,
   clearEditMatchAction,
+  clearGetAllTeamsAction,
   clearGetMatchByIDAction,
   clearRefundMatchBetsAction,
   editMatchAction,
+  getAllTeamsAction,
   getMatchByIDAction,
   refundMatchBetsAction,
-  getAllTeamsAction,
-  clearGetAllTeamsAction,
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import type {
@@ -42,7 +41,9 @@ import type {
   TeamData,
 } from "@/types/matches/responses";
 
+import { errMsg } from "@/components/admin/shared";
 import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
 import { CancelMatchModal } from "@/components/matches/CancelMatchModal";
 import { MatchFormModal } from "@/components/matches/MatchFormModal";
 import { SetWinnerModal } from "@/components/matches/SetWinnerModal";
@@ -78,8 +79,8 @@ function TeamPanel({
   return (
     <div
       className={`relative min-w-0 rounded-2xl border p-3 text-center transition-colors sm:p-5 ${isWinner
-          ? "border-primary bg-primary/5 ring-2 ring-primary/30"
-          : "border-border bg-elevated/60"
+        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+        : "border-border bg-elevated/60"
         }`}
     >
       {isWinner && (
@@ -163,6 +164,8 @@ export default function AdminMatchDetailsPage() {
   const {
     loading: teamsLoading,
     successData: teamsData,
+    error: teamsError,
+    errorInfo: teamsErrorInfo,
   } = useAppSelector((state) => state.getAllTeamsReducer);
 
   const teams: TeamData[] = teamsData?.results || [];
@@ -227,6 +230,11 @@ export default function AdminMatchDetailsPage() {
   const openEdit = (m: Match) => {
     setErrors({});
 
+    const seed: Record<string, TeamData> = {};
+    if (m.team_a_details) seed[String(m.team_a_details.id)] = m.team_a_details as TeamData;
+    if (m.team_b_details) seed[String(m.team_b_details.id)] = m.team_b_details as TeamData;
+    setKnownTeams((prev) => ({ ...prev, ...seed }));
+
     setForm({
       id: m.id,
       title: m.title,
@@ -282,13 +290,8 @@ export default function AdminMatchDetailsPage() {
 
     if (Object.keys(e).length) return;
 
-    const teamA = teams.find(
-      (team) => String(team.id) === form.teamAId
-    );
-
-    const teamB = teams.find(
-      (team) => String(team.id) === form.teamBId
-    );
+    const teamA = knownTeams[form.teamAId];
+    const teamB = knownTeams[form.teamBId];
 
     const payload = {
       title:
@@ -347,17 +350,61 @@ export default function AdminMatchDetailsPage() {
     dispatch(refundMatchBetsAction({ endPoint: `${MATCHES}${id}/refund-bets/` }));
   };
 
-  useEffect(() => {
-    dispatch(
-      getAllTeamsAction({
-        endPoint: `${TEAMS}?page=1&page_size=50`,
-      })
-    );
+  const [knownTeams, setKnownTeams] = useState<Record<string, TeamData>>({});
+  const lastTeamQuery = useRef("");
 
+  const loadTeams = useCallback(
+    (search = "") => {
+      lastTeamQuery.current = search;
+
+      const params = new URLSearchParams({ page: "1", page_size: "20" });
+      if (search.trim()) params.set("search", search.trim());
+
+      dispatch(getAllTeamsAction({ endPoint: `${TEAMS}?${params.toString()}` }));
+    },
+    [dispatch]
+  );
+
+  // stable: the modal debounces and calls this
+  const searchTeams = useCallback(
+    (query: string) => {
+      if (query.trim() === lastTeamQuery.current.trim()) return;
+      loadTeams(query);
+    },
+    [loadTeams]
+  );
+
+  useEffect(() => {
+    loadTeams();
     return () => {
       dispatch(clearGetAllTeamsAction());
     };
-  }, [dispatch]);
+  }, [dispatch, loadTeams]);
+
+  useEffect(() => {
+    if (!teamsError) return;
+    toast.error(errMsg(teamsErrorInfo, "Unable to load teams. Please try again."));
+    dispatch(clearGetAllTeamsAction());
+  }, [teamsError, teamsErrorInfo, dispatch]);
+
+  // remember every team seen so selections survive a search
+  useEffect(() => {
+    const results = (teamsData?.results ?? []) as TeamData[];
+    if (!results.length) return;
+
+    setKnownTeams((prev) => {
+      const next = { ...prev };
+      results.forEach((t) => {
+        next[String(t.id)] = t;
+      });
+      return next;
+    });
+  }, [teamsData]);
+
+  // when the form closes, restore the default (unsearched) list
+  useEffect(() => {
+    if (!form && lastTeamQuery.current) loadTeams();
+  }, [form, loadTeams]);
 
   // Edit match / winner success
   useEffect(() => {
@@ -476,15 +523,10 @@ export default function AdminMatchDetailsPage() {
         </Link>
 
         <Card>
-          <EmptyState
-            icon={<Info className="h-7 w-7" />}
+          <ErrorState
             title="Unable to load match"
-            hint={
-              typeof matchErrorInfo === "string"
-                ? matchErrorInfo
-                : "Match not found or unavailable."
-            }
-            action={<Button onClick={fetchMatch}>Try again</Button>}
+            description={errMsg(matchErrorInfo, "Match not found or unavailable.")}
+            onRetry={fetchMatch}
           />
         </Card>
       </div>
@@ -713,11 +755,11 @@ export default function AdminMatchDetailsPage() {
               ))}
             </div>
           ) : betsError ? (
-            <EmptyState
-              icon={<Info className="h-7 w-7" />}
+            <ErrorState
+              size="sm"
               title="Unable to load bets"
-              hint={typeof betsErrorInfo === "string" ? betsErrorInfo : "Please try again."}
-              action={<Button onClick={fetchBets}>Try again</Button>}
+              description={errMsg(betsErrorInfo, "Please try again.")}
+              onRetry={fetchBets}
             />
           ) : bets.length === 0 ? (
             <EmptyState
@@ -835,7 +877,9 @@ export default function AdminMatchDetailsPage() {
         errors={errors}
         saving={saving}
         teams={teams}
+        knownTeams={knownTeams}
         teamsLoading={teamsLoading}
+        onSearchTeams={searchTeams}
         onClose={() => setForm(null)}
         onChange={up}
         onSubmit={submit}
