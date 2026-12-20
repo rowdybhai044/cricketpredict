@@ -37,6 +37,7 @@ export default function MyBets() {
   const [total, setTotal] = useState(0);
   const [tab, setTab] = useState<BetTab>("all");
   const [page, setPage] = useState(1);
+  const totalPages = Math.ceil(total / PAGE_SIZE);
 
   const {
     loading: myBetsLoading,
@@ -164,7 +165,7 @@ export default function MyBets() {
           <MyBetsList bets={bets} />
         )}
 
-        {!myBetsLoading && !error && (
+        {!myBetsLoading && !error && totalPages > 0 && (
           <Pagination
             page={page}
             total={total}

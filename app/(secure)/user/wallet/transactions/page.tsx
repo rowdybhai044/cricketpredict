@@ -159,7 +159,7 @@ export default function Transactions() {
           </Card>
         )}
 
-        {!transactionsLoading && !error && (
+        {!transactionsLoading && !error && total > 0 && (
           <Pagination
             page={page}
             total={total}

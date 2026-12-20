@@ -48,7 +48,7 @@ export default function Deposit() {
   const [submittedUtr, setSubmittedUtr] = useState("");
 
   const [transactions, setTransactions] = useState<
-    TransactionsResponse['results']['transactions'] | undefined
+    TransactionsResponse['results'] | undefined
   >([]);
 
   const {
@@ -84,7 +84,7 @@ export default function Deposit() {
 
   useEffect(() => {
     if (transactionsSuccessData) {
-      const data = transactionsSuccessData?.results?.transactions || [];
+      const data = transactionsSuccessData?.results || [];
       setTransactions(data)
       dispatch(clearTransactionsAction())
     }
