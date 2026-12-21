@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { ThemeToggle } from "@/components/common/theme-toggle";
 import { RoleGuard } from "@/components/guards/RoleGuard";
 import { PageTransition } from "@/components/layout/page-transition";
 import { Admin_Role } from "@/constants";
@@ -127,6 +128,8 @@ function SidebarFooter({
         </div>
       </div>
 
+      <ThemeToggle variant="row" />
+
       <button
         type="button"
         onClick={onLogout}
@@ -196,6 +199,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </span>
           <span className="text-muted">/</span>
           <span className="truncate text-sm font-medium text-muted">{currentLabel}</span>
+          <ThemeToggle variant="icon" className="ml-auto" />
         </header>
 
         {/* Mobile drawer */}
