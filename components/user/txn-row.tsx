@@ -1,9 +1,22 @@
+"use client";
+
+import { motion } from "framer-motion";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  CircleDollarSign,
+  SlidersHorizontal,
+  Timer,
+  Trophy,
+  Undo2,
+  X,
+} from "lucide-react";
+
+import { StatusBadge } from "@/components/ui/badge";
 import { cn, formatDateTime, inr } from "@/lib/utils";
 import { Transaction } from "@/types/matches/responses";
-import { ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, Timer, Trophy, Undo2, X } from "lucide-react";
-import { StatusBadge } from "../ui/badge";
 
-const meta = {
+const meta: Record<string, { icon: React.ElementType; tint: string }> = {
   deposit: { icon: ArrowDownToLine, tint: "bg-primary/15 text-primary" },
   withdrawal: { icon: ArrowUpFromLine, tint: "bg-info/15 text-info" },
   withdrawal_refund: { icon: Undo2, tint: "bg-primary/15 text-primary" },
@@ -12,50 +25,45 @@ const meta = {
   bet_lost: { icon: X, tint: "bg-danger/15 text-danger" },
   bet_refund: { icon: Undo2, tint: "bg-info/15 text-info" },
   adjustment: { icon: SlidersHorizontal, tint: "bg-warning/15 text-warning" },
-} as const;
+};
+
+const FALLBACK = { icon: CircleDollarSign, tint: "bg-elevated text-muted" };
 
 function getTransactionTitle(t: Transaction) {
+  const match = t.match?.title || "Match";
+  const method = t.method?.toUpperCase() || "UPI";
+
   switch (t.type) {
     case "deposit":
-      return `Deposit via ${t.method?.toUpperCase() || "UPI"}`;
-
+      return `Deposit via ${method}`;
     case "withdrawal":
-      return `Withdrawal to ${t.method?.toUpperCase() || "UPI"}`;
-
+      return `Withdrawal to ${method}`;
     case "withdrawal_refund":
-      return "Withdrawal Refund";
-
+      return "Withdrawal refund";
     case "bet_placed":
-      return `Bet placed · ${t.match?.title || "Match"}`;
-
+      return `Bet placed · ${match}`;
     case "bet_won":
-      return `Won · ${t.match?.title || "Match"}`;
-
+      return `Won · ${match}`;
     case "bet_lost":
-      return `Lost · ${t.match?.title || "Match"}`;
-
+      return `Lost · ${match}`;
     case "bet_refund":
-      return `Refund · ${t.match?.title || "Match"}`;
-
+      return `Refund · ${match}`;
     case "adjustment":
-      return "Wallet Adjustment";
-
+      return "Wallet adjustment";
     default:
       return "Wallet activity";
   }
 }
 
-export function TxnRow({ t }: { t: Transaction }) {
-  const { icon: Icon, tint } = meta[t.type];
+const CREDITS = ["deposit", "withdrawal_refund", "bet_won", "bet_refund"];
+
+export function TxnRow({ t, index = 0 }: { t: Transaction; index?: number }) {
+  const { icon: Icon, tint } = meta[t.type] ?? FALLBACK;
 
   const isCredit =
-    t.type === "deposit" ||
-    t.type === "withdrawal_refund" ||
-    t.type === "bet_won" ||
-    t.type === "bet_refund" ||
-    (t.type === "adjustment" && t.direction === "credit");
+    CREDITS.includes(t.type) || (t.type === "adjustment" && t.direction === "credit");
 
-  const amount = Number(t.amount);
+  const amount = Math.abs(Number(t.amount)) || 0;
 
   const displayStatus =
     t.type === "bet_won"
@@ -66,18 +74,28 @@ export function TxnRow({ t }: { t: Transaction }) {
           ? "refunded"
           : t.status;
 
-  const showBadge = true;
-
   return (
-    <div className="flex items-center gap-3 py-3">
-      <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", tint)}><Icon className="h-5 w-5" /></div>
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index * 0.03, 0.25), duration: 0.25 }}
+      className="flex items-center gap-3 py-3"
+    >
+      <div
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-xl",
+          tint
+        )}
+      >
+        <Icon className="h-5 w-5" />
+      </div>
+
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          {getTransactionTitle(t)}
-        </p>
+        <p className="truncate text-sm font-medium">{getTransactionTitle(t)}</p>
         <p className="text-xs text-muted">{formatDateTime(t.created_at)}</p>
       </div>
-      <div className="flex flex-col items-end gap-1">
+
+      <div className="flex shrink-0 flex-col items-end gap-1">
         <span
           className={cn(
             "text-sm font-semibold tabular-nums",
@@ -85,9 +103,10 @@ export function TxnRow({ t }: { t: Transaction }) {
           )}
         >
           {isCredit ? "+" : "−"}
-          {inr(Math.abs(amount), false)}
+          {inr(amount, false)}
         </span>
-        {showBadge && (
+
+        {displayStatus && (
           <StatusBadge
             status={
               displayStatus as
@@ -101,6 +120,6 @@ export function TxnRow({ t }: { t: Transaction }) {
           />
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
