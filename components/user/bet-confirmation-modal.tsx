@@ -1,5 +1,8 @@
 "use client";
 
+import { motion } from "framer-motion";
+import { AlertTriangle } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SuccessCheck } from "@/components/ui/success-check";
@@ -15,9 +18,20 @@ interface Props {
   stake: number;
   odds: number;
   payout: number;
+  /** Wallet balance before this bet; used to show the balance afterwards. */
+  balance?: number;
   getOptionLabel: (option: "A" | "B") => string;
   onClose: () => void;
   onConfirm: () => void;
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-muted">{label}</span>
+      <span className="text-right font-medium">{children}</span>
+    </div>
+  );
 }
 
 export function BetConfirmationModal({
@@ -29,10 +43,13 @@ export function BetConfirmationModal({
   stake,
   odds,
   payout,
+  balance,
   getOptionLabel,
   onClose,
   onConfirm,
 }: Props) {
+  const profit = Math.max(payout - stake, 0);
+
   return (
     <Modal
       open={open}
@@ -44,69 +61,73 @@ export function BetConfirmationModal({
       footer={
         !done && (
           <>
-            <Button
-              variant="outline"
-              className="flex-1"
-              disabled={loading}
-              onClick={onClose}
-            >
+            <Button variant="outline" className="flex-1" disabled={loading} onClick={onClose}>
               Edit
             </Button>
 
-            <Button
-              className="flex-1"
-              disabled={loading}
-              loading={loading}
-              onClick={onConfirm}
-            >
-              Place bet
+            <Button className="flex-1" disabled={loading} loading={loading} onClick={onConfirm}>
+              {loading ? "Placing…" : `Place bet · ${inr(stake, false)}`}
             </Button>
           </>
         )
       }
     >
       {done ? (
-        <div className="flex flex-col items-center py-8 text-center">
+        <div className="flex flex-col items-center py-8 text-center" role="status">
           <SuccessCheck />
-          <p className="mt-4 text-lg font-semibold">Bet placed</p>
-          <p className="mt-1 text-sm text-muted">
-            Taking you to My Bets…
-          </p>
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            className="mt-4 text-lg font-semibold"
+          >
+            Bet placed
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25 }}
+            className="mt-1 text-sm text-muted"
+          >
+            {inr(stake, false)} on {pick ? getOptionLabel(pick) : "your pick"}. Taking you to My Bets…
+          </motion.p>
         </div>
       ) : (
-        <div className="space-y-3 pb-2 text-sm">
-          <div className="flex justify-between">
-            <span className="text-muted">Match</span>
-            <span className="font-medium">
+        <div className="space-y-4 pb-2 text-sm">
+          <div className="rounded-2xl bg-gradient-to-b from-primary/10 to-transparent p-4 text-center ring-1 ring-primary/15">
+            <p className="text-xs text-muted">
               {match.team_a_code} vs {match.team_b_code}
-            </span>
+            </p>
+            <p className="mt-1 text-lg font-bold">{pick ? getOptionLabel(pick) : "—"}</p>
+            <p className="mt-0.5 text-xs text-muted">Your pick</p>
           </div>
 
-          <div className="flex justify-between">
-            <span className="text-muted">Your pick</span>
-            <span className="font-medium">
-              {pick ? getOptionLabel(pick) : "—"}
-            </span>
+          <div className="space-y-3 rounded-2xl bg-elevated p-4">
+            <Row label="Stake">
+              <span className="tabular-nums">{inr(stake, false)}</span>
+            </Row>
+            <Row label="Odds">
+              <span className="tabular-nums text-accent">{odds.toFixed(2)}x</span>
+            </Row>
+            {balance !== undefined && (
+              <Row label="Balance after bet">
+                <span className="tabular-nums">{inr(Math.max(balance - stake, 0), false)}</span>
+              </Row>
+            )}
+
+            <div className="h-px bg-border" />
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-semibold">Potential win</span>
+              <span className="text-xl font-bold tabular-nums text-accent">{inr(payout)}</span>
+            </div>
+            <p className="text-right text-xs text-muted">
+              Profit <span className="tabular-nums">{inr(profit)}</span>
+            </p>
           </div>
 
-          <div className="flex justify-between">
-            <span className="text-muted">Stake</span>
-            <span className="tabular-nums">{inr(stake, false)}</span>
-          </div>
-
-          <div className="flex justify-between">
-            <span className="text-muted">Odds</span>
-            <span className="tabular-nums">{odds.toFixed(2)}x</span>
-          </div>
-
-          <div className="flex justify-between border-t border-border pt-3">
-            <span className="font-medium">Potential win</span>
-            <span className="font-bold tabular-nums text-accent">
-              {inr(payout)}
-            </span>
-          </div>
-
-          <p className="rounded-xl bg-warning/10 p-3 text-xs text-warning">
+          <p className="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-xs text-warning">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             Bets can&apos;t be cancelled after confirmation.
           </p>
         </div>
