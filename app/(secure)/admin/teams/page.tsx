@@ -35,7 +35,6 @@ import {
   listVariants,
 } from "@/components/admin/shared";
 import {
-  LEAGUES,
   TeamFormModal,
   type TeamForm,
 } from "@/components/admin/TeamFormModal";
@@ -45,7 +44,6 @@ import { Pagination } from "@/components/common/pagination";
 import { Skeleton } from "@/components/skeletons/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Chips } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
@@ -53,24 +51,11 @@ const PAGE_SIZE = 10;
 const emptyForm: TeamForm = {
   name: "",
   short_name: "",
-  league: "",
+  category: "",
   image: null,
   existingImage: null,
   is_active: true,
 };
-
-const LEAGUE_FILTERS = [
-  { value: "ALL", label: "All" },
-  { value: "IPL", label: "IPL" },
-  { value: "WPL", label: "WPL" },
-  { value: "BBL", label: "BBL" },
-  { value: "SA20", label: "SA20" },
-  { value: "HUNDRED", label: "The Hundred" },
-  { value: "INTERNATIONAL", label: "International" },
-  { value: "UNDER_19", label: "Under-19" },
-];
-
-type LeagueFilter = (typeof LEAGUE_FILTERS)[number]["value"];
 
 function TeamsSkeleton() {
   return (
@@ -101,7 +86,7 @@ export default function AdminTeams() {
   const [form, setForm] = useState<TeamForm | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
-  const [league, setLeague] = useState<LeagueFilter>("ALL");
+  const [category, setCategory] = useState("");
   const [total, setTotal] = useState(0);
 
   const {
@@ -142,10 +127,12 @@ export default function AdminTeams() {
       page_size: String(PAGE_SIZE),
     });
 
-    if (league !== "ALL") params.set("league", league);
+    if (category.trim()) {
+      params.set("category", category.trim());
+    }
 
     dispatch(getAllTeamsAction({ endPoint: `${TEAMS}?${params.toString()}` }));
-  }, [dispatch, page, league]);
+  }, [dispatch, page, category]);
 
   useEffect(() => {
     fetchTeams();
@@ -179,7 +166,7 @@ export default function AdminTeams() {
       id: team.id,
       name: team.name,
       short_name: team.short_name,
-      league: team.league,
+      category: team.category,
       image: null,
       existingImage: team.image,
       is_active: team.is_active,
@@ -239,7 +226,7 @@ export default function AdminTeams() {
       id: team.id,
       name: "",
       short_name: "",
-      league: "",
+      category: "",
       image: null,
       existingImage: null,
       is_active: true,
@@ -256,7 +243,7 @@ export default function AdminTeams() {
 
     data.append("name", form.name.trim());
     data.append("short_name", form.short_name.trim().toUpperCase());
-    data.append("league", form.league);
+    data.append("category", form.category.trim());
     data.append("is_active", String(form.is_active));
 
     if (form.image instanceof File) data.append("image", form.image);
@@ -271,7 +258,7 @@ export default function AdminTeams() {
 
   const showStats = !error && teams.length > 0;
   const activeCount = teams.filter((t) => t.is_active).length;
-  const leagueCount = new Set(teams.map((t) => t.league)).size;
+  const categoryCount = new Set(teams.map((t) => t.category)).size;
 
   return (
     <div className="space-y-6 pb-10">
@@ -296,23 +283,19 @@ export default function AdminTeams() {
           <StatTile label="Total teams" value={total} icon={Users} tone="bg-info/10 text-info" />
           <StatTile label="Active on this page" value={activeCount} icon={BadgeCheck} tone="bg-primary/10 text-primary" />
           <div className="col-span-2 lg:col-span-1">
-            <StatTile label="Leagues on this page" value={leagueCount} icon={Layers} tone="bg-warning/10 text-warning" />
+            <StatTile
+              label="Categories on this page"
+              value={categoryCount}
+              icon={Layers}
+              tone="bg-warning/10 text-warning"
+            />
           </div>
         </motion.div>
       )}
 
-      <Chips
-        items={LEAGUE_FILTERS}
-        value={league}
-        onChange={(value) => {
-          setLeague(value);
-          setPage(1);
-        }}
-      />
-
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={listLoading ? "loading" : error ? "error" : `teams-${league}-${page}`}
+          key={listLoading ? "loading" : error ? "error" : `teams-${category}-${page}`}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -332,11 +315,11 @@ export default function AdminTeams() {
             <Card>
               <EmptyState
                 icon={<Users className="h-7 w-7" />}
-                title={league === "ALL" ? "No teams yet" : "No teams in this league"}
+                title={category.trim() ? "No teams in this category" : "No teams yet"}
                 hint={
-                  league === "ALL"
-                    ? "Create your first team to get started."
-                    : "Try another league or create a new team."
+                  category.trim()
+                    ? "Try another category or create a new team."
+                    : "Create your first team to get started."
                 }
                 action={
                   <Button onClick={openCreate}>
@@ -409,8 +392,7 @@ export default function AdminTeams() {
                         </div>
 
                         <p className="mt-1.5 truncate text-xs text-muted">
-                          {LEAGUES.find((l) => l.value === team.league)?.label ||
-                            team.league}
+                          {team.category}
                         </p>
 
                         <Button

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ImagePlus, Pencil, UploadCloud, Undo2 } from "lucide-react";
+import { Pencil, Undo2, UploadCloud } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -15,21 +15,11 @@ export type TeamForm = {
   id?: number;
   name: string;
   short_name: string;
-  league: string;
+  category: string;
   image: File | null;
   existingImage: string | null;
   is_active: boolean;
 };
-
-export const LEAGUES = [
-  { value: "IPL", label: "Indian Premier League" },
-  { value: "WPL", label: "Women's Premier League" },
-  { value: "BBL", label: "Big Bash League" },
-  { value: "SA20", label: "South Africa T20 League" },
-  { value: "HUNDRED", label: "The Hundred" },
-  { value: "INTERNATIONAL", label: "International" },
-  { value: "UNDER_19", label: "Under-19" },
-];
 
 const ALLOWED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -54,13 +44,11 @@ export function TeamFormModal({
 }: Props) {
   const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [leagueError, setLeagueError] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!form) {
       setPreview(null);
-      setLeagueError(false);
       return;
     }
 
@@ -92,10 +80,6 @@ export function TeamFormModal({
     e.preventDefault();
     if (!form) return;
 
-    if (!form.league) {
-      setLeagueError(true);
-      return;
-    }
     onSubmit(e);
   };
 
@@ -268,42 +252,17 @@ export function TeamFormModal({
               />
             </Field>
 
-            {/* League chips */}
-            <div className="space-y-2">
-              <span className="text-sm font-medium">League</span>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="League">
-                {LEAGUES.map((l) => {
-                  const on = form.league === l.value;
-                  return (
-                    <button
-                      key={l.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      disabled={saving}
-                      onClick={() => {
-                        onChange({ league: l.value });
-                        setLeagueError(false);
-                      }}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50",
-                        on
-                          ? "border-primary bg-primary text-primary-fg shadow-sm"
-                          : "border-border bg-elevated text-muted hover:border-primary/50 hover:text-foreground"
-                      )}
-                    >
-                      {on && <Check className="h-3.5 w-3.5" />}
-                      {l.label}
-                    </button>
-                  );
-                })}
-              </div>
-              {leagueError && (
-                <p role="alert" className="text-xs text-danger">
-                  Please select a league.
-                </p>
-              )}
-            </div>
+            {/* Category */}
+            <Field label="Category">
+              <Input
+                required
+                maxLength={100}
+                value={form.category}
+                disabled={saving}
+                placeholder="e.g. IPL, International, Under-19"
+                onChange={(e) => onChange({ category: e.target.value })}
+              />
+            </Field>
 
             {/* Active switch (edit only) */}
             {isEdit && (

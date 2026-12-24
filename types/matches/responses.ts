@@ -3,7 +3,7 @@ export interface TeamData {
     id: number;
     name: string;
     short_name: string;
-    league: string;
+    category: string;
     image: string;
     is_active: boolean;
     created_at: string;
