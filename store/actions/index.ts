@@ -6,26 +6,34 @@ import { resendOTPAction, clearResendOTPAction } from "../slices/auth-resend-otp
 import { forgotPasswordSendOTPAction, clearForgotPasswordSendOTPAction } from "../slices/auth-forgot-password-send-otp";
 import { forgotPasswordResetAction, clearForgotPasswordResetAction } from "../slices/auth-forgot-password-reset";
 import { profileAction, clearProfileAction } from "../slices/auth-profile";
+
 import { getAllMatchesAction, clearGetAllMatchesAction } from "../slices/matches-get"
 import { getMatchByIDAction, clearGetMatchByIDAction } from "../slices/match-by-id";
 import { createMatchAction, clearCreateMatchAction } from "../slices/match-create";
 import { editMatchAction, clearEditMatchAction } from "../slices/match-edit";
 import { deleteMatchAction, clearDeleteMatchAction } from "../slices/match-delete";
+
 import { myBetsAction, clearMyBetsAction } from "../slices/user-my-bets";
 import { placeBetAction, clearPlaceBetAction } from "../slices/user-place-bet";
 import { betsByMatchAction, clearBetsByMatchAction } from "../slices/match-bets";
+
 import { transactionsAction, clearTransactionsAction } from "../slices/user-transactions";
 import { makeDepositAction, clearMakeDepositAction } from "../slices/user-make-deposit";
 import { makeWithdrawAction, clearMakeWithdrawAction } from "../slices/user-make-withdrawals";
+import { walletAdjustmentAction, clearWalletAdjustmentAction } from "../slices/admin-wallet-adjustment";
+
 import { getQRAction, clearGetQRAction } from "../slices/user-get-qr";
+
 import { cancelMatchAction, clearCancelMatchAction } from "../slices/match-cancel";
 import { refundMatchBetsAction, clearRefundMatchBetsAction } from "../slices/match-refund-bets";
+
 import { depositApproveAction, clearDepositApproveAction } from "../slices/admin-deposit-approve";
 import { depositRejectAction, clearDepositRejectAction } from "../slices/admin-deposit-reject";
 import { getDepositRequestsAction, clearGetDepositRequestsAction } from "../slices/admin-deposit-requests";
 import { getWithdrawRequestsAction, clearGetWithdrawRequestsAction } from "../slices/admin-withdraw-requests";
 import { withdrawPaidAction, clearWithdrawPaidAction } from "../slices/admin-withdraw-paid";
 import { withdrawRejectAction, clearWithdrawRejectAction } from "../slices/admin-withdraw-reject";
+
 import { createQRAction, clearCreateQRAction } from "../slices/admin-qr-create";
 import { deleteQRAction, clearDeleteQRAction } from "../slices/admin-qr-delete";
 import { activateQRAction, clearActivateQRAction } from "../slices/admin-qr-activate";
@@ -66,6 +74,7 @@ export {
   transactionsAction, clearTransactionsAction,
   makeDepositAction, clearMakeDepositAction,
   makeWithdrawAction, clearMakeWithdrawAction,
+  walletAdjustmentAction, clearWalletAdjustmentAction,
   getQRAction, clearGetQRAction,
   cancelMatchAction, clearCancelMatchAction,
   refundMatchBetsAction, clearRefundMatchBetsAction,

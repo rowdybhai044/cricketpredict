@@ -92,6 +92,13 @@ export interface MakeWithdrawPayload {
     account_holder_name?: string;
 }
 
+export interface WalletAdjustmentPayload {
+    user_id: number;
+    amount: string;
+    direction: 'credit' | 'debit';
+    description: string;
+}
+
 export interface GetDepositRequestsPayload {
     endPoint: string
 }

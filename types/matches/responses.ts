@@ -208,7 +208,7 @@ export interface MakeDepositResponse {
     success: string;
     message: string;
     deposit: {
-        id: string;
+        id: number;
         amount: string;
         utr: string;
         screenshot: string | null;
@@ -222,7 +222,7 @@ export interface MakeWithdrawResponse {
     message: string;
     new_balance: string;
     withdrawal: {
-        id: string;
+        id: number;
         amount: string;
         method: string;
         upi_id: string;
@@ -231,6 +231,22 @@ export interface MakeWithdrawResponse {
         ifsc_code: string;
         account_holder_name: string;
         status: string;
+        created_at: string;
+    }
+}
+
+export interface WalletAdjustmentResponse {
+    success: string;
+    message: string;
+    wallet_balance: string;
+    transaction: {
+        id: number;
+        type: string;
+        direction: string;
+        amount: string;
+        balance_after: string;
+        reference: string;
+        description: string;
         created_at: string;
     }
 }

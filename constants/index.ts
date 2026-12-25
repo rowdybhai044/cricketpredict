@@ -56,6 +56,7 @@ export const TRANSACTIONS = "/api/wallet/transactions/";
 export const DEPOSIT = "/api/payments/deposit/";
 export const WITHDRAW = "/api/payments/withdraw/";
 export const QR_IMAGE = "/api/payments/qr/";
+export const WALLET_ADJUSTMENT = "/api/wallet/admin/adjust/";
 
 // Admin Payments
 export const ADMIN_DEPOSIT_REQUESTS = "/api/payments/deposits/";

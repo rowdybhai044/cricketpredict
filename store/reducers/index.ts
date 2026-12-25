@@ -1,5 +1,6 @@
 import { combineReducers } from "redux";
 
+// Auth
 import loginPasswordReducer from "../slices/auth-login-password";
 import loginSendOTPReducer from "../slices/auth-login-send-otp";
 import signUpSendOTPReducer from "../slices/auth-signup-send-otp";
@@ -8,17 +9,24 @@ import resendOTPReducer from "../slices/auth-resend-otp";
 import forgotPasswordSendOTPReducer from "../slices/auth-forgot-password-send-otp";
 import forgotPasswordResetReducer from "../slices/auth-forgot-password-reset";
 import profileReducer from "../slices/auth-profile";
+
+// Matches
 import getAllMatchesReducer from "../slices/matches-get";
 import getMatchByIDReducer from "../slices/match-by-id";
 import createMatchReducer from "../slices/match-create";
 import editMatchReducer from "../slices/match-edit";
 import deleteMatchReducer from "../slices/match-delete";
+
+// Bets
 import myBetsReducer from "../slices/user-my-bets";
 import placeBetReducer from "../slices/user-place-bet";
 import betsByMatchReducer from "../slices/match-bets";
+
+// Wallet
 import transactionsReducer from "../slices/user-transactions";
 import makeDepositReducer from "../slices/user-make-deposit";
 import makeWithdrawReducer from "../slices/user-make-withdrawals";
+import walletAdjustmentReducer from "../slices/admin-wallet-adjustment";
 import getQRReducer from "../slices/user-get-qr";
 import cancelMatchReducer from "../slices/match-cancel";
 import refundMatchBetsReducer from "../slices/match-refund-bets";
@@ -28,6 +36,8 @@ import getDepositRequestsReducer from "../slices/admin-deposit-requests";
 import getWithdrawRequestsReducer from "../slices/admin-withdraw-requests";
 import withdrawPaidReducer from "../slices/admin-withdraw-paid";
 import withdrawRejectReducer from "../slices/admin-withdraw-reject";
+
+// QR
 import createQRReducer from "../slices/admin-qr-create";
 import deleteQRReducer from "../slices/admin-qr-delete";
 import activateQRReducer from "../slices/admin-qr-activate";
@@ -54,7 +64,7 @@ const rootReducer = combineReducers({
   profileReducer,
   getAllMatchesReducer, getMatchByIDReducer, createMatchReducer, editMatchReducer, deleteMatchReducer,
   myBetsReducer, placeBetReducer, betsByMatchReducer,
-  transactionsReducer, makeDepositReducer, makeWithdrawReducer,
+  transactionsReducer, makeDepositReducer, makeWithdrawReducer, walletAdjustmentReducer,
   getQRReducer,
   cancelMatchReducer, refundMatchBetsReducer,
   getDepositRequestsReducer, depositApproveReducer, depositRejectReducer,
