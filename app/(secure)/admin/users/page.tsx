@@ -2,21 +2,29 @@
 
 import { motion } from "framer-motion";
 import {
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowRight,
+  ArrowUpFromLine,
   BadgeCheck,
   CalendarDays,
   CheckCircle2,
   Eye,
   EyeOff,
+  Info,
   Pencil,
   Phone,
   Plus,
+  Receipt,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
   UserRound,
   Users as UsersIcon,
   Wallet,
   XCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -26,13 +34,17 @@ import {
   clearGetUserByIDAction,
   clearUpdateAdminAction,
   clearUserStatusAction,
+  clearWalletAdjustmentAction,
   createAdminAction,
   getAllUsersAction,
   getUserByIDAction,
   updateAdminAction,
   userStatusAction,
+  walletAdjustmentAction
 } from "@/store/actions";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import type { WalletAdjustmentPayload } from "@/types/matches/payloads";
+import type { WalletAdjustmentResponse } from "@/types/matches/responses";
 
 import {
   Avatar,
@@ -47,6 +59,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Pagination } from "@/components/common/pagination";
 import { Skeleton } from "@/components/skeletons/skeleton";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -178,6 +191,15 @@ export default function AdminUsers() {
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof AdminForm, string>>>({});
   const [showPw, setShowPw] = useState(false);
 
+  const [adjOpen, setAdjOpen] = useState(false);
+  const [adjStep, setAdjStep] = useState<"form" | "confirm">("form");
+  const [adjError, setAdjError] = useState("");
+  const [adj, setAdj] = useState<{
+    direction: "credit" | "debit";
+    amount: string;
+    description: string;
+  }>({ direction: "credit", amount: "", description: "" });
+
   useEffect(() => {
     setIsSuperAdmin(localStorage.getItem("isSuperAdmin") === "true");
   }, []);
@@ -217,11 +239,48 @@ export default function AdminUsers() {
     errorInfo: updateErrorInfo,
   } = useAppSelector((state) => state.updateAdminReducer);
 
+  const {
+    loading: transactionsLoading,
+    successData: transactionsSuccessData,
+    error: transactionsError,
+    errorInfo: transactionsErrorInfo,
+  } = useAppSelector((state) => state.transactionsReducer);
+
+  const {
+    loading: adjustmentLoading,
+    successData: adjustmentSuccessData,
+    error: adjustmentError,
+    errorInfo: adjustmentErrorInfo,
+  } = useAppSelector((state) => state.walletAdjustmentReducer);
+
   const typedList = listData as AdminUserListResponse | null;
   const users: AdminUser[] = typedList?.results ?? [];
   const totalCount = typedList?.count ?? 0;
   const detail: AdminUserDetail | null =
     (detailData as AdminUserDetailResponse | null)?.data ?? null;
+
+  const adjAmount = Number(adj.amount) || 0;
+  const balanceNow = Number(detail?.wallet_balance) || 0;
+  const balanceAfter =
+    adj.direction === "credit" ? balanceNow + adjAmount : balanceNow - adjAmount;
+
+  const adjAmountErr = !adj.amount
+    ? ""
+    : adjAmount <= 0
+      ? "Enter an amount greater than 0."
+      : adj.direction === "debit" && adjAmount > balanceNow
+        ? `A debit can't exceed the current balance (${inr(balanceNow)}).`
+        : "";
+
+  const adjDescErr =
+    adj.description && adj.description.trim().length < 3
+      ? "Add a short reason (3+ characters)."
+      : "";
+
+  const adjValid =
+    adjAmount > 0 && !adjAmountErr && adj.description.trim().length >= 3;
+
+  const isCredit = adj.direction === "credit";
 
   const formLoading = createLoading || updateLoading;
 
@@ -251,6 +310,67 @@ export default function AdminUsers() {
     [dispatch]
   );
 
+  const REASONS = {
+    credit: ["Promotional bonus", "Deposit correction", "Goodwill credit"],
+    debit: ["Duplicate credit reversal", "Balance correction", "Policy violation"],
+  } as const;
+
+  const openAdjust = () => {
+    if (!detail || detail.role !== User_Role) return;
+
+    dispatch(clearWalletAdjustmentAction());
+    setAdj({ direction: "credit", amount: "", description: "" });
+    setAdjError("");
+    setAdjStep("form");
+    setAdjOpen(true);
+  };
+
+  const closeAdjust = () => {
+    if (adjustmentLoading) return;
+    setAdjOpen(false);
+    dispatch(clearWalletAdjustmentAction());
+  };
+
+  const submitAdjust = () => {
+    if (!detail || detail.role !== User_Role || !adjValid || adjustmentLoading) return;
+
+    setAdjError("");
+
+    const payload: WalletAdjustmentPayload = {
+      user_id: detail.id,
+      amount: adjAmount.toFixed(2),
+      direction: adj.direction,
+      description: adj.description.trim(),
+    };
+
+    dispatch(walletAdjustmentAction(payload));
+  };
+
+  // success
+  useEffect(() => {
+    if (!adjustmentSuccessData) return;
+
+    const res = adjustmentSuccessData as WalletAdjustmentResponse;
+
+    toast.success(res.message || "Wallet updated.", {
+      description: `New balance ${inr(Number(res.wallet_balance))}`,
+    });
+
+    dispatch(clearWalletAdjustmentAction());
+    setAdjOpen(false);
+    fetchUsers();
+    if (selectedId) fetchDetail(selectedId);
+  }, [adjustmentSuccessData, dispatch, fetchUsers, fetchDetail, selectedId]);
+
+  // error: go back to the form so the admin can fix it
+  useEffect(() => {
+    if (!adjustmentError) return;
+
+    setAdjError(errMsg(adjustmentErrorInfo, "Unable to adjust the wallet."));
+    setAdjStep("form");
+    dispatch(clearWalletAdjustmentAction());
+  }, [adjustmentError, adjustmentErrorInfo, dispatch]);
+
   useEffect(() => {
     fetchUsers();
   }, [fetchUsers]);
@@ -259,6 +379,7 @@ export default function AdminUsers() {
     return () => {
       dispatch(clearGetAllUsersAction());
       dispatch(clearGetUserByIDAction());
+      dispatch(clearWalletAdjustmentAction());
     };
   }, [dispatch]);
 
@@ -644,7 +765,7 @@ export default function AdminUsers() {
         title={detail?.name || "User details"}
         description={detail ? `Account ID: ${detail.id}` : "Account information"}
       >
-        {detailLoading ? (
+        {detailLoading && !detail ? (
           <div className="space-y-3 py-2" role="status" aria-busy="true">
             <span className="sr-only">Loading account</span>
             <Skeleton className="h-28 w-full rounded-2xl" />
@@ -692,6 +813,27 @@ export default function AdminUsers() {
                 </div>
               </div>
             </div>
+
+            {detail.role === User_Role ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Button onClick={openAdjust}>
+                  <SlidersHorizontal className="mr-2 h-4 w-4" />
+                  Adjust wallet
+                </Button>
+
+                <Link href={`/admin/users/${detail.id}/transactions`} className="block">
+                  <Button variant="outline" className="w-full">
+                    <Receipt className="mr-2 h-4 w-4" />
+                    Transactions
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <p className="flex items-start gap-2 rounded-xl bg-elevated p-3 text-xs text-muted">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                Wallet adjustments and transactions are only available for user accounts.
+              </p>
+            )}
 
             <div className="grid gap-2">
               <InfoRow icon={UserRound} label="Full name" value={detail.name || "Not provided"} />
@@ -847,6 +989,263 @@ export default function AdminUsers() {
             />
           </Field>
         </form>
+      </Modal>
+
+      <Modal
+        open={adjOpen && !!detail}
+        onClose={closeAdjust}
+        title={adjStep === "form" ? "Adjust wallet" : "Review adjustment"}
+        description={
+          detail
+            ? `${detail.name || detail.mobile} · balance ${inr(balanceNow)}`
+            : undefined
+        }
+        footer={
+          adjStep === "form" ? (
+            <>
+              <Button variant="outline" className="flex-1" onClick={closeAdjust}>
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                disabled={!adjValid}
+                onClick={() => setAdjStep("confirm")}
+              >
+                Review
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                className="flex-1"
+                disabled={adjustmentLoading}
+                onClick={() => setAdjStep("form")}
+              >
+                Back
+              </Button>
+              <Button
+                className="flex-1"
+                variant={isCredit ? "primary" : "dangerSolid"}
+                loading={adjustmentLoading}
+                disabled={adjustmentLoading || !adjValid}
+                onClick={submitAdjust}
+              >
+                {isCredit ? "Credit" : "Debit"} {inr(adjAmount)}
+              </Button>
+            </>
+          )
+        }
+      >
+        {detail && (
+          <>
+            {adjStep === "form" ? (
+              <div key="form" className="animate-fade-up space-y-5">
+                {adjError && (
+                  <p role="alert" className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+                    {adjError}
+                  </p>
+                )}
+
+                {/* direction */}
+                <div
+                  role="radiogroup"
+                  aria-label="Adjustment type"
+                  className="grid grid-cols-2 gap-1 rounded-2xl bg-elevated p-1 ring-1 ring-border/60"
+                >
+                  {(["credit", "debit"] as const).map((d) => {
+                    const on = adj.direction === d;
+                    const Icon = d === "credit" ? ArrowDownToLine : ArrowUpFromLine;
+
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => {
+                          setAdj((p) => ({ ...p, direction: d }));
+                          setAdjError("");
+                        }}
+                        className={cn(
+                          "relative flex items-center justify-center rounded-xl py-2.5 text-sm font-semibold transition-colors active:scale-[0.98]",
+                          on
+                            ? d === "credit"
+                              ? "text-primary"
+                              : "text-danger"
+                            : "text-muted hover:text-foreground"
+                        )}
+                      >
+                        <span className="relative inline-flex items-center gap-2">
+                          <Icon
+                            className={cn(
+                              "relative flex items-center justify-center rounded-xl py-2.5 text-sm font-semibold ring-1 transition-colors active:scale-[0.98]",
+                              on
+                                ? d === "credit"
+                                  ? "bg-primary/10 text-primary ring-primary/30"
+                                  : "bg-danger/10 text-danger ring-danger/30"
+                                : "text-muted ring-transparent hover:text-foreground"
+                            )}
+                          />
+                          {d === "credit" ? "Credit" : "Debit"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* amount */}
+                <div>
+                  <Field label="Amount" error={adjAmountErr}>
+                    <div className="relative">
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted">₹</span>
+                      <Input
+                        className="pl-8 tabular-nums"
+                        inputMode="decimal"
+                        placeholder="0.00"
+                        value={adj.amount}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (/^\d{0,7}(\.\d{0,2})?$/.test(v)) {
+                            setAdj((p) => ({ ...p, amount: v }));
+                            setAdjError("");
+                          }
+                        }}
+                      />
+                    </div>
+                  </Field>
+
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {[100, 500, 1000, 5000].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setAdj((p) => ({ ...p, amount: String(v) }))}
+                        className={cn(
+                          "rounded-full border px-3 py-1 text-xs font-medium tabular-nums transition-all active:scale-95",
+                          adj.amount === String(v)
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border hover:bg-elevated"
+                        )}
+                      >
+                        ₹{v.toLocaleString("en-IN")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* reason */}
+                <div>
+                  <Field
+                    label="Reason"
+                    helper="Recorded with the transaction for audit."
+                    error={adjDescErr}
+                  >
+                    <textarea
+                      rows={3}
+                      maxLength={200}
+                      value={adj.description}
+                      placeholder="Why is this adjustment being made?"
+                      onChange={(e) => {
+                        setAdj((p) => ({ ...p, description: e.target.value }));
+                        setAdjError("");
+                      }}
+                      className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-muted/60 focus:border-primary"
+                    />
+                  </Field>
+
+                  <div className="mt-1 flex items-start justify-between gap-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      {REASONS[adj.direction].map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setAdj((p) => ({ ...p, description: r }))}
+                          className="rounded-full bg-elevated px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:text-foreground"
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="shrink-0 text-[11px] tabular-nums text-muted">
+                      {adj.description.length}/200
+                    </span>
+                  </div>
+                </div>
+
+                {/* live preview */}
+                <div className="space-y-2 rounded-2xl bg-elevated p-4 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted">Current balance</span>
+                    <span className="tabular-nums">{inr(balanceNow)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted">{isCredit ? "Credit" : "Debit"}</span>
+                    <span className={cn("font-medium tabular-nums", isCredit ? "text-primary" : "text-danger")}>
+                      {adjAmount > 0 ? `${isCredit ? "+" : "−"}${inr(adjAmount)}` : "—"}
+                    </span>
+                  </div>
+                  <div className="h-px bg-border" />
+                  <div className="flex items-center justify-between font-semibold">
+                    <span>Balance after</span>
+                    <AnimatedNumber
+                      value={adjAmount > 0 && !adjAmountErr ? balanceAfter : balanceNow}
+                      className="text-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div key="confirm" className="animate-fade-up space-y-4 text-sm">
+                <div
+                  className={cn(
+                    "rounded-2xl p-4 text-center ring-1",
+                    isCredit ? "bg-primary/10 ring-primary/20" : "bg-danger/10 ring-danger/20"
+                  )}
+                >
+                  <p className="text-xs text-muted">{isCredit ? "Crediting" : "Debiting"}</p>
+                  <p className={cn("mt-1 text-3xl font-bold tabular-nums", isCredit ? "text-primary" : "text-danger")}>
+                    {inr(adjAmount)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {isCredit ? "to" : "from"} {detail.name || detail.mobile}&apos;s wallet
+                  </p>
+                </div>
+
+                <div className="space-y-3 rounded-2xl bg-elevated p-4">
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted">User</span>
+                    <span className="text-right font-medium">{detail.name || "Unnamed user"}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-muted">Mobile</span>
+                    <span className="font-medium tabular-nums">+91 {detail.mobile}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="shrink-0 text-muted">Reason</span>
+                    <span className="min-w-0 break-words text-right font-medium">
+                      {adj.description.trim()}
+                    </span>
+                  </div>
+                  <div className="h-px bg-border" />
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted">Balance</span>
+                    <span className="font-semibold tabular-nums">
+                      {inr(balanceNow)} <span className="text-muted">→</span> {inr(balanceAfter)}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-xs text-warning">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  This is recorded as a wallet adjustment and can&apos;t be edited. To reverse it,
+                  make an opposite adjustment.
+                </p>
+              </div>
+            )}
+          </>
+        )}
       </Modal>
     </div>
   );

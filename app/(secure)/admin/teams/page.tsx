@@ -29,6 +29,7 @@ import type { TeamData } from "@/types/matches/responses";
 
 import {
   PageHeader,
+  SearchInput,
   StatTile,
   errMsg,
   itemVariants,
@@ -87,6 +88,21 @@ export default function AdminTeams() {
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [searchKey, setSearchKey] = useState(0); // remounts SearchInput when cleared
+
+  const handleSearch = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const clearSearch = () => {
+    setSearch("");
+    setSearchKey((k) => k + 1);
+    setPage(1);
+  };
+
   const [total, setTotal] = useState(0);
 
   const {
@@ -127,12 +143,11 @@ export default function AdminTeams() {
       page_size: String(PAGE_SIZE),
     });
 
-    if (category.trim()) {
-      params.set("category", category.trim());
-    }
+    if (category.trim()) params.set("category", category.trim());
+    if (search.trim()) params.set("search", search.trim());
 
     dispatch(getAllTeamsAction({ endPoint: `${TEAMS}?${params.toString()}` }));
-  }, [dispatch, page, category]);
+  }, [dispatch, page, category, search]);
 
   useEffect(() => {
     fetchTeams();
@@ -280,7 +295,7 @@ export default function AdminTeams() {
           animate="show"
           className="grid grid-cols-2 gap-3 lg:grid-cols-3"
         >
-          <StatTile label="Total teams" value={total} icon={Users} tone="bg-info/10 text-info" />
+          <StatTile label={search.trim() ? "Matching teams" : "Total teams"} value={total} icon={Users} tone="bg-info/10 text-info" />
           <StatTile label="Active on this page" value={activeCount} icon={BadgeCheck} tone="bg-primary/10 text-primary" />
           <div className="col-span-2 lg:col-span-1">
             <StatTile
@@ -293,9 +308,29 @@ export default function AdminTeams() {
         </motion.div>
       )}
 
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <SearchInput
+          key={searchKey}
+          className="sm:max-w-sm"
+          placeholder="Search teams…"
+          onSearch={handleSearch}
+        />
+
+        {search.trim() && !listLoading && !error && (
+          <motion.p
+            initial={{ opacity: 0, x: 8 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="text-sm text-muted"
+          >
+            {total} {total === 1 ? "result" : "results"} for{" "}
+            <b className="text-foreground">“{search.trim()}”</b>
+          </motion.p>
+        )}
+      </div>
+
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={listLoading ? "loading" : error ? "error" : `teams-${category}-${page}`}
+          key={listLoading ? "loading" : error ? "error" : `teams-${category}-${page}-${search}`}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -315,17 +350,31 @@ export default function AdminTeams() {
             <Card>
               <EmptyState
                 icon={<Users className="h-7 w-7" />}
-                title={category.trim() ? "No teams in this category" : "No teams yet"}
+                title={
+                  search.trim()
+                    ? "No matching teams"
+                    : category.trim()
+                      ? "No teams in this category"
+                      : "No teams yet"
+                }
                 hint={
-                  category.trim()
-                    ? "Try another category or create a new team."
-                    : "Create your first team to get started."
+                  search.trim()
+                    ? "Try a different name or short name."
+                    : category.trim()
+                      ? "Try another category or create a new team."
+                      : "Create your first team to get started."
                 }
                 action={
-                  <Button onClick={openCreate}>
-                    <Plus className="h-4 w-4" />
-                    Create team
-                  </Button>
+                  search.trim() ? (
+                    <Button variant="outline" onClick={clearSearch}>
+                      Clear search
+                    </Button>
+                  ) : (
+                    <Button onClick={openCreate}>
+                      <Plus className="h-4 w-4" />
+                      Create team
+                    </Button>
+                  )
                 }
               />
             </Card>
